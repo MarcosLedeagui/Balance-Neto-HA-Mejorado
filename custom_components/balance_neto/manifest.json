@@ -1,0 +1,16 @@
+{
+  "domain": "balance_neto",
+  "name": "Balance Neto",
+  "after_dependencies": [
+    "recorder"
+  ],
+  "codeowners": [
+    "@miguelangellv"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/MiguelAngelLV/balance_neto",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/MiguelAngelLV/balance_neto/issues",
+  "requirements": [],
+  "version": "26.10.0"
+}

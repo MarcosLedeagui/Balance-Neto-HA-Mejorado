@@ -1,0 +1,28 @@
+{
+  "config": {
+    "error": {
+      "unknown": "Erro desconhecido"
+    },
+    "step": {
+      "user": {
+        "data": {
+          "grid_import": "Total de kWh importado",
+          "grid_export": "Total de kWh exportados"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "net_exported": {
+        "name": "Exportação líquida"
+      },
+      "net_imported": {
+        "name": "Importação líquida"
+      },
+      "net_balance": {
+        "name": "Balanço líquido"
+      }
+    }
+  }
+}

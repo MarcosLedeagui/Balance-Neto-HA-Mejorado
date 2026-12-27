@@ -1,0 +1,59 @@
+[project]
+name = "balance_neto"
+version = "26.10.0"
+description = "Componente para Home Assistant para calcular el Balance Neto Horario en sistemas de autoconsumo"
+authors = [
+    { name = "Miguel Ángel López", email = "miguel.angel.lopez.vicente@gmail.com" }
+]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/miguelangellv/ha-balance-neto"
+
+requires-python = ">=3.14.2"
+dependencies = [
+    "homeassistant>=2026.10.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/miguelangellv/ha-balance-neto/"
+Changelog = "https://github.com/miguelangellv/ha-balance-neto/releases"
+Issues = "https://github.com/miguelangellv/ha-balance-neto/issues"
+Repository = "https://github.com/miguelangellv/ha-balance-neto"
+
+
+[tool.hatch.build.targets.wheel]
+packages = ["custom_components/balance_neto"]
+
+[tool.ruff]
+line-length = 140
+src = ["custom_components/balance_neto"]
+
+[tool.pylint.'MESSAGES CONTROL']
+max-line-length = 140
+
+[tool.ruff.lint.flake8-import-conventions.extend-aliases]
+"homeassistant.helpers.area_registry" = "ar"
+"homeassistant.helpers.config_validation" = "cv"
+"homeassistant.helpers.device_registry" = "dr"
+"homeassistant.helpers.entity_registry" = "er"
+"homeassistant.helpers.issue_registry" = "ir"
+voluptuous = "vol"
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = [
+    "homeassistant",
+]
+combine-as-imports = true
+
+[dependency-groups]
+dev = [
+    "pre-commit>=3.6.0",
+    "pre-commit-hooks>=4.5.0",
+    "pylint>=3.1.0",
+    "ruff>=0.3.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
