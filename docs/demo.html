@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balance Neto HA Mejorado — demostración</title>
+<style>
+:root{color-scheme:dark;--primary-text-color:#eee;--secondary-text-color:#a9b5c3;--primary-color:#7cbaf3;--secondary-background-color:#202a35;--card-background-color:#17212b;--divider-color:#354252;--success-color:#6bc58b;--error-color:#f27b75;--warning-color:#edb743}
+body{margin:0;background:#101820;font:14px system-ui;color:var(--primary-text-color)}
+main{max-width:460px;margin:16px auto;padding:10px}
+ha-card{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px}
+ha-icon::after{content:"⚡";font-size:var(--mdc-icon-size,20px)}
+p{font-size:12px;color:var(--secondary-text-color)}
+</style></head>
+<body><main><p>Demostración con datos ficticios. No conectada a Home Assistant.</p>
+<balance-neto-mejorado-card id="card"></balance-neto-mejorado-card>
+</main><script type="module">
+import "../custom_components/balance_neto_mejorado/www/card.js";
+const end = Math.floor(Date.now()/3600000)*3600000+3600000;
+const start=end-3600000;
+const values={
+balance:[.3,"kWh"],house_power:[1800,"W"],solar_power:[2400,"W"],grid_power:[-600,"W"],
+period_imported:[.45,"kWh"],period_exported:[.75,"kWh"],available_power:[Math.round(.3*3600000000/(end-Date.now())),"W"],forecast:[.3+.6*(end-Date.now())/3600000,"kWh"],
+last_balance:[-.12,"kWh"],quality:["complete"],incomplete_periods:[0],
+period_start:[new Date(start).toISOString()],period_end:[new Date(end).toISOString()],
+last_closed_start:[new Date(start-3600000).toISOString()]};
+const states=Object.fromEntries(Object.entries(values).map(([k,[v,u]])=>["sensor.demo_"+k,{
+  entity_id:"sensor.demo_"+k,state:String(v),attributes:{balance_neto_mejorado_entry:"demo",balance_neto_mejorado_key:k,unit_of_measurement:u}}]));
+const card=document.getElementById("card");
+card.setConfig({entity:"sensor.demo_quality"});
+card.hass={language:"es",config:{time_zone:"Europe/Madrid"},states};
+document.documentElement.dataset.cardReady=String(card.shadowRoot.getElementById("house").textContent.includes("1800") || card.shadowRoot.getElementById("house").textContent.includes("1.800"));
+</script></body></html>
