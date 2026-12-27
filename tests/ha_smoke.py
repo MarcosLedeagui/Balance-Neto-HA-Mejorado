@@ -71,7 +71,7 @@ async def run():
                 state = hass.states.get(registered[key])
                 assert state is not None, key
                 return state.state
-            assert len(registered) == 19, registered.keys()
+            assert len(registered) == 24, registered.keys()
             assert float(read("house_power")) == 1800, read("house_power")
             assert float(read("solar_power")) == 2400
             assert float(read("grid_export_power")) == 600
@@ -79,18 +79,26 @@ async def run():
             hass.states.async_set("sensor.export_meter", "5.4", {"unit_of_measurement": "kWh"})
             await hass.async_block_till_done()
             assert abs(float(read("balance"))-.3) < 1e-6, read("balance")
+            assert abs(float(read("daily_balance"))-.3) < 1e-6
+            assert abs(float(read("daily_imported"))-.1) < 1e-6
+            assert abs(float(read("daily_exported"))-.4) < 1e-6
+            assert read("daily_quality") in ("partial", "complete")
+            assert read("yesterday_balance") == "unavailable"
             hass.states.async_set("sensor.house_meter", "unavailable", {"unit_of_measurement": "kW"})
             await hass.async_block_till_done()
             assert read("house_power") == "unavailable"
             hass.states.async_set("sensor.import_meter", "unavailable", {"unit_of_measurement": "Wh"})
             await hass.async_block_till_done()
             assert read("balance") == "unavailable"
+            assert read("daily_balance") == "unavailable"
+            assert read("daily_quality") == "missing"
             hass.states.async_set("sensor.import_meter", "1100", {"unit_of_measurement": "Wh"})
             await hass.async_block_till_done()
             assert abs(float(read("balance"))-.3) < 1e-6
             assert await hass.config_entries.async_reload(entry.entry_id)
             await hass.async_block_till_done()
             assert abs(float(read("balance"))-.3) < 1e-6
+            assert abs(float(read("daily_balance"))-.3) < 1e-6
             reconfigure = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
             new_data = {k:v for k,v in data.items() if k != "house_power"}
             new_data.update(inverter_power="sensor.inverter_meter", derive_house=True)
@@ -102,7 +110,7 @@ async def run():
             assert abs(float(read("balance"))-.3) < 1e-6
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
-            print("HA smoke: configuration/reconfiguration, 19 sensors, units, updates, unavailable, persistence and unload passed.")
+            print("HA smoke: configuration/reconfiguration, 24 sensors, units, updates, unavailable, persistence and unload passed.")
         finally:
             await hass.async_stop(force=True)
             sys.path.remove(temp)

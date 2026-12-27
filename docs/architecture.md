@@ -5,6 +5,8 @@ flowchart TD
   A[Contadores de energía acumulada] --> B[Normalización a kWh y W]
   P[Sensores de potencia] --> B
   B --> C[BalanceEngine: periodos, incrementos, calidad]
+  B --> J[DailyEngine: día local, calidad]
+  J --> D
   C --> D[BalanceCoordinator: reloj, eventos, persistencia]
   D --> E[Entidades Home Assistant]
   E --> F[Tarjeta JavaScript]
@@ -19,6 +21,11 @@ La tabla identifica las claves internas, no nombres de entidad fijos (HA genera 
 
 | Clave | Unidad | Descripción |
 |---|---|---|
+| daily_balance | kWh | Exportación física menos importación física del día |
+| daily_imported | kWh | Importación física del día local |
+| daily_exported | kWh | Exportación física del día local |
+| yesterday_balance | kWh | Balance de la jornada local anterior si completa |
+| daily_quality | enum | complete, partial, missing |
 | balance | kWh | Exportación menos importación observada en el periodo |
 | period_imported | kWh | Importación observada durante el periodo |
 | period_exported | kWh | Exportación observada durante el periodo |
@@ -40,6 +47,8 @@ La tabla identifica las claves internas, no nombres de entidad fijos (HA genera 
 | incomplete_periods | número | Periodos cerrados sin contabilidad completa |
 
 `complete` significa contabilidad sin laguna detectada, usando observaciones e interpolación, no confirmación de precisión de facturación. `partial` significa que el saldo visible representa solo la parte observada; `missing` significa que los contadores no están disponibles o son antiguos. Un saldo de cero en un periodo parcial no demuestra que haya equilibrio real.
+
+El motor diario usa límites en la zona horaria configurada y admite jornadas de 23/25 h. Las estadísticas y sensores por periodo son independientes y se conservan.
 
 ## Trabajo pendiente
 

@@ -117,6 +117,26 @@
       },
       "incomplete_periods": {
         "name": "Incomplete periods"
+      },
+      "daily_balance": {
+        "name": "Daily balance"
+      },
+      "daily_imported": {
+        "name": "Imported today"
+      },
+      "daily_exported": {
+        "name": "Exported today"
+      },
+      "yesterday_balance": {
+        "name": "Yesterday’s balance"
+      },
+      "daily_quality": {
+        "name": "Daily balance quality",
+        "state": {
+          "complete": "From midnight (estimated)",
+          "partial": "Partial day",
+          "missing": "No valid readings"
+        }
       }
     }
   }

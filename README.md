@@ -1,6 +1,6 @@
 # Balance Neto HA mejorado
 
-**Versión 0.1.0-beta.1 — en pruebas.** Integración personalizada para Home Assistant que calcula el saldo de energía intercambiada con la red por periodos de 60 o 15 minutos. Incluye una tarjeta de panel y potencia instantánea. No controla dispositivos ni modifica el panel de Energía por sí sola.
+**Versión 0.2.0-beta.1 — en pruebas.** Integración personalizada para Home Assistant que calcula el saldo de energía intercambiada con la red por periodos de 60 o 15 minutos. Incluye una tarjeta de panel y potencia instantánea. No controla dispositivos ni modifica el panel de Energía por sí sola.
 
 ## Autoría y licencia
 
@@ -10,15 +10,20 @@ Basado en [ha-balance-neto](https://github.com/miguelangellv/ha-balance-neto), d
 
 - Consumo total instantáneo de la vivienda (W).
 - Producción solar y potencia de intercambio con la red (W).
-- Balance del periodo actual (kWh), energía importada y exportada, inicio, fin y cuenta atrás.
-- Potencia media importable estimada, previsión al cierre y último balance completo.
-- Acumulados netos de importación y exportación para estadísticas de Home Assistant, con indicador de periodos incompletos.
+- Balance energético de hoy (kWh), energía física importada y exportada desde medianoche local.
+- Balance de ayer, solo cuando se pudo registrar la jornada completa.
 
-El balance positivo indica exportación neta y el negativo importación neta acumulada **desde el comienzo del periodo**, no desde medianoche ni durante los últimos 60 minutos.
+El balance positivo indica exportación neta y el negativo importación neta. El nuevo balance diario se calcula directamente a partir de los contadores acumulativos originales: energía exportada menos energía importada. No equivale al ahorro ni a la compensación de la factura. Los cálculos de 15/60 minutos y sus entidades siguen disponibles para estadísticas y automatizaciones, sin aparecer en la tarjeta principal.
 
 ### Vista de la tarjeta
 
-![Tarjeta Balance Neto HA Mejorado con datos ficticios](docs/preview.png)
+La [demostración](docs/demo.html) contiene datos ficticios. El diseño anterior está archivado en [preview.png](docs/preview.png).
+
+### Actualización desde 0.1.0-beta.1
+
+Actualiza la integración instalada desde HACS (o sustituye su directorio completo mediante el método manual), reinicia Home Assistant y cambia la URL del recurso **existente** por la indicada más abajo. No borres la integración ni crees una nueva entrada. Se conservan la configuración, las entidades anteriores y sus acumulados. La tarjeta conserva su mismo tipo y entidad de referencia.
+
+La primera jornada tras instalar o actualizar se considera parcial cuando no hay medidas desde medianoche. No recupera retrospectivamente los contadores de ese día desde Recorder. La tarjeta muestra el subtotal como parcial y el balance de ayer solo estará disponible después de cerrar una jornada completa válida. Se usa la zona horaria configurada en Home Assistant, incluidos los cambios de hora; tras un cambio de zona o de contadores físicos se comienza un día parcial nuevo.
 
 ## Instalación beta
 
@@ -59,22 +64,22 @@ La antigüedad máxima configurable (180 s inicialmente) limita el uso de lectur
 
 1. Activa modo avanzado en tu perfil si fuese necesario.
 2. En Ajustes → Paneles de control → Recursos, añade este recurso de tipo **Módulo JavaScript**:
-   `/balance_neto_mejorado/card.js?v=0.1.0-beta.1`
+   `/balance_neto_mejorado/card.js?v=0.2.0-beta.1`
 3. En tu dashboard, Añadir tarjeta → Balance Neto HA Mejorado. Selecciona la entidad **Calidad del balance** de la entrada correspondiente. La tarjeta encuentra las demás entidades por su identificador de integración.
 4. También puedes usar YAML (cambia el identificador de ejemplo por el de tu instalación):
 
 ```yaml
 type: custom:balance-neto-mejorado-card
 entity: sensor.balance_neto_mejorado_calidad_del_balance
-max_kwh: 4
-deadband_kwh: 0.2
 ```
 
-El editor permite cambiar entidad, título, escala y margen de equilibrio. La tarjeta usa los temas de Home Assistant, es adaptable y muestra guiones cuando no hay datos. Al actualizar, incrementa el parámetro de versión del recurso o recarga el navegador si ves una versión anterior.
+El editor permite cambiar entidad y título. Las claves antiguas max_kwh y deadband_kwh se aceptan pero se ignoran (ya no hay indicador semicircular). La tarjeta usa los temas de Home Assistant, es adaptable y muestra guiones cuando no hay datos. Al actualizar, incrementa el parámetro de versión del recurso o recarga el navegador si ves una versión anterior.
 
 Puedes ver una [demostración con datos ficticios](docs/demo.html) sirviendo la raíz del repositorio localmente con `python -m http.server 8000` y abriendo `http://localhost:8000/docs/demo.html`.
 
 ## Precisión y tratamiento de errores
+
+- El motor diario se mantiene separado del motor de 15/60 minutos. Usa la medianoche local y conserva su estado al reiniciar. Si falta una frontera de medianoche o retrocede un contador, la parte incompleta no se presenta como un saldo de día completo. La interpolación de medianoche es una estimación con dos muestras próximas.
 
 - El reloj se alinea a los intervalos UTC de 60/15 minutos, que coinciden con las horas y cuartos de hora civiles en España incluso en los cambios de hora. En otras zonas con desplazamiento no múltiplo del periodo, comprueba los límites.
 - Se procesan los estados al cambiar y se realiza una comprobación cada 10 segundos; se intenta cerrar en el límite correspondiente. Las lecturas de los contadores pueden estar retrasadas respecto al instante real. Cuando se cruza un límite con dos muestras próximas, se interpola linealmente. No es una medición de facturación y no reproduce necesariamente el contador de la distribuidora.

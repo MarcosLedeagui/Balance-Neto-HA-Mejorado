@@ -22,6 +22,7 @@ from .const import (
     DOMAIN, GRID_IMPORT, GRID_EXPORT, PERIOD, MAX_AGE, HOUSE_POWER,
     SOLAR_POWER, GRID_POWER, INVERTER_POWER, INVERT_GRID, DERIVE_HOUSE, SOURCE_KEYS,
 )
+from .daily import DailyEngine
 from .engine import BalanceEngine, ENERGY_FACTORS, POWER_FACTORS, normalize, power_metrics, estimates
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.period_seconds = int(self.settings[PERIOD]) * 60
         self.max_age = int(self.settings.get(MAX_AGE, 180))
         self.engine = BalanceEngine(self.period_seconds, self.max_age)
+        self.daily = DailyEngine(hass.config.time_zone, self.max_age)
         self._store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self._save_lock = asyncio.Lock()
         self._saved: dict | None = None
@@ -57,6 +59,7 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             saved = None
         if isinstance(saved, dict) and saved.get("sources") == self._sources:
             self.engine = BalanceEngine.restore(saved.get("engine"), self.period_seconds, self.max_age)
+            self.daily = DailyEngine.restore(saved.get("daily"), self.hass.config.time_zone, self.max_age)
         elif isinstance(saved, dict):
             # A different pair of physical counters cannot resume the old period.
             previous = BalanceEngine.restore(saved.get("engine"), self.period_seconds, self.max_age)
@@ -95,11 +98,11 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         now = dt_util.utcnow()
         timestamp = now.timestamp()
         previous = self.engine.last_closed_start
-        valid = self.engine.observe(
-            timestamp,
-            self._value(GRID_IMPORT, now, ENERGY_FACTORS),
-            self._value(GRID_EXPORT, now, ENERGY_FACTORS),
-        )
+        previous_day = self.daily.day_start
+        imported = self._value(GRID_IMPORT, now, ENERGY_FACTORS)
+        exported = self._value(GRID_EXPORT, now, ENERGY_FACTORS)
+        valid = self.engine.observe(timestamp, imported, exported)
+        daily_valid = self.daily.observe(timestamp, imported, exported)
         power = power_metrics(
             house=self._value(HOUSE_POWER, now, POWER_FACTORS),
             solar=self._value(SOLAR_POWER, now, POWER_FACTORS),
@@ -126,6 +129,11 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "remaining_minutes": math.ceil(remaining / 60),
             "quality": quality,
             "incomplete_periods": self.engine.incomplete_periods,
+            "daily_balance": self.daily.balance if daily_valid else None,
+            "daily_imported": self.daily.imported if daily_valid else None,
+            "daily_exported": self.daily.exported if daily_valid else None,
+            "daily_quality": "complete" if daily_valid and self.daily.complete else "partial" if daily_valid else "missing",
+            "yesterday_balance": self.daily.yesterday_balance,
             **power, **forecast,
         }
         # Limit the precision published to Recorder while keeping full internal precision.
@@ -137,7 +145,7 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     data[key] = round(value, 0 if key.endswith("_power") else 6 if key.startswith("net_") else 3)
         if data != self.data:
             self.async_set_updated_data(data)
-        if previous != self.engine.last_closed_start:
+        if previous != self.engine.last_closed_start or previous_day != self.daily.day_start:
             self._schedule_save()
 
     @callback
@@ -147,7 +155,7 @@ class BalanceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_persist(self) -> None:
         async with self._save_lock:
-            payload = {"sources": self._sources, "engine": self.engine.dump()}
+            payload = {"sources": self._sources, "engine": self.engine.dump(), "daily": self.daily.dump()}
             if payload != self._saved:
                 try:
                     await self._store.async_save(payload)

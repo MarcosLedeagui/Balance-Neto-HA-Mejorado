@@ -37,6 +37,14 @@ def timestamp(key):
 
 DESCRIPTIONS = (
     energy("balance", "mdi:scale-balance"),
+    energy("daily_balance", "mdi:scale-balance"),
+    energy("daily_imported", "mdi:home-import-outline"),
+    energy("daily_exported", "mdi:home-export-outline"),
+    energy("yesterday_balance", "mdi:calendar-clock"),
+    SensorEntityDescription(
+        key="daily_quality", translation_key="daily_quality", device_class=SensorDeviceClass.ENUM,
+        options=["complete", "partial", "missing"],
+    ),
     energy("period_imported", "mdi:home-import-outline"),
     energy("period_exported", "mdi:home-export-outline"),
     energy("net_imported", "mdi:home-import-outline", True),

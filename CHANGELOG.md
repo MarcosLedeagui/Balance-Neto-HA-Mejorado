@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.2.0-beta.1
+
+- Tarjeta compacta con balance, importación y exportación del día actual, y balance del día anterior completo.
+- Motor diario local independiente, persistente, con cambios de hora, días parciales y lecturas perdidas.
+- Se mantienen los periodos de 15/60 minutos, la configuración, entidades y acumulados anteriores. Se añaden cinco entidades diarias.
+- Actualizar el recurso JavaScript a `/balance_neto_mejorado/card.js?v=0.2.0-beta.1`; no es necesario recrear la tarjeta.
+
 ## 0.1.0-beta.1
 
 - Motor de balance independiente por periodos de 15 y 60 minutos.

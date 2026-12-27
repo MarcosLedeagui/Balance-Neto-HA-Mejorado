@@ -14,18 +14,14 @@ p{font-size:12px;color:var(--secondary-text-color)}
 <balance-neto-mejorado-card id="card"></balance-neto-mejorado-card>
 </main><script type="module">
 import "../custom_components/balance_neto_mejorado/www/card.js";
-const end = Math.floor(Date.now()/3600000)*3600000+3600000;
-const start=end-3600000;
 const values={
-balance:[.3,"kWh"],house_power:[1800,"W"],solar_power:[2400,"W"],grid_power:[-600,"W"],
-period_imported:[.45,"kWh"],period_exported:[.75,"kWh"],available_power:[Math.round(.3*3600000000/(end-Date.now())),"W"],forecast:[.3+.6*(end-Date.now())/3600000,"kWh"],
-last_balance:[-.12,"kWh"],quality:["complete"],incomplete_periods:[0],
-period_start:[new Date(start).toISOString()],period_end:[new Date(end).toISOString()],
-last_closed_start:[new Date(start-3600000).toISOString()]};
+house_power:[1350,"W"],solar_power:[2100,"W"],grid_power:[-750,"W"],
+daily_balance:[3.2,"kWh"],daily_imported:[2.8,"kWh"],daily_exported:[6,"kWh"],
+yesterday_balance:[1.85,"kWh"],daily_quality:["complete"],quality:["complete"]};
 const states=Object.fromEntries(Object.entries(values).map(([k,[v,u]])=>["sensor.demo_"+k,{
   entity_id:"sensor.demo_"+k,state:String(v),attributes:{balance_neto_mejorado_entry:"demo",balance_neto_mejorado_key:k,unit_of_measurement:u}}]));
 const card=document.getElementById("card");
 card.setConfig({entity:"sensor.demo_quality"});
 card.hass={language:"es",config:{time_zone:"Europe/Madrid"},states};
-document.documentElement.dataset.cardReady=String(card.shadowRoot.getElementById("house").textContent.includes("1800") || card.shadowRoot.getElementById("house").textContent.includes("1.800"));
+document.documentElement.dataset.cardReady=String(card.shadowRoot.getElementById("house").textContent.includes("1350") || card.shadowRoot.getElementById("house").textContent.includes("1.350"));
 </script></body></html>
