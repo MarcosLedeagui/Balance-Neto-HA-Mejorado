@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Balance Neto Mejorado",
+        "description": "Selecciona contadores acumulativos de importación y exportación. La potencia es opcional: usa un sensor directo de consumo o activa el cálculo solo si la topología AC es compatible. Por defecto, la potencia de red positiva significa importación. Las lecturas antiguas se marcarán como no disponibles.",
+        "data": {
+          "grid_import": "Contador acumulado de importación",
+          "grid_export": "Contador acumulado de exportación",
+          "period": "Periodo (minutos)",
+          "max_age": "Antigüedad máxima de las lecturas",
+          "house_power": "Consumo directo de la vivienda (opcional)",
+          "solar_power": "Producción fotovoltaica (opcional)",
+          "grid_power": "Potencia de red con signo (opcional)",
+          "inverter_power": "Potencia AC neta del inversor (opcional)",
+          "invert_grid": "Invertir signo de potencia de red",
+          "derive_house": "Calcular consumo con inversor AC y red"
+        }
+      },
+      "reconfigure": {
+        "title": "Balance Neto Mejorado",
+        "description": "Selecciona contadores acumulativos de importación y exportación. La potencia es opcional: usa un sensor directo de consumo o activa el cálculo solo si la topología AC es compatible. Por defecto, la potencia de red positiva significa importación. Las lecturas antiguas se marcarán como no disponibles.",
+        "data": {
+          "grid_import": "Contador acumulado de importación",
+          "grid_export": "Contador acumulado de exportación",
+          "period": "Periodo (minutos)",
+          "max_age": "Antigüedad máxima de las lecturas",
+          "house_power": "Consumo directo de la vivienda (opcional)",
+          "solar_power": "Producción fotovoltaica (opcional)",
+          "grid_power": "Potencia de red con signo (opcional)",
+          "inverter_power": "Potencia AC neta del inversor (opcional)",
+          "invert_grid": "Invertir signo de potencia de red",
+          "derive_house": "Calcular consumo con inversor AC y red"
+        }
+      }
+    },
+    "error": {
+      "same_sensor": "Selecciona dos contadores distintos.",
+      "missing_sensor": "La entidad no existe.",
+      "own_sensor": "No selecciones un sensor de esta integración como entrada.",
+      "invalid_unit": "Unidad incompatible (energía: Wh/kWh/MWh; potencia: W/kW/MW).",
+      "invalid_derivation": "Para calcular el consumo, deja vacío el consumo directo y selecciona red e inversor AC.",
+      "duplicate": "Ya existe una entrada con estos dos contadores."
+    },
+    "abort": {
+      "reconfigure_successful": "Configuración actualizada."
+    }
+  },
+  "selector": {
+    "period": {
+      "options": {
+        "60": "Horario (60 min)",
+        "15": "Cada 15 min"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance del periodo"
+      },
+      "period_imported": {
+        "name": "Importación del periodo"
+      },
+      "period_exported": {
+        "name": "Exportación del periodo"
+      },
+      "net_imported": {
+        "name": "Importación neta acumulada"
+      },
+      "net_exported": {
+        "name": "Exportación neta acumulada"
+      },
+      "last_balance": {
+        "name": "Último balance"
+      },
+      "forecast": {
+        "name": "Previsión al cierre"
+      },
+      "house_power": {
+        "name": "Consumo vivienda"
+      },
+      "solar_power": {
+        "name": "Producción solar"
+      },
+      "grid_power": {
+        "name": "Potencia neta de red"
+      },
+      "grid_import_power": {
+        "name": "Potencia importada"
+      },
+      "grid_export_power": {
+        "name": "Potencia exportada"
+      },
+      "available_power": {
+        "name": "Potencia media importable estimada"
+      },
+      "period_start": {
+        "name": "Inicio del periodo"
+      },
+      "period_end": {
+        "name": "Fin del periodo"
+      },
+      "last_closed_start": {
+        "name": "Inicio del último periodo cerrado"
+      },
+      "remaining_minutes": {
+        "name": "Minutos restantes"
+      },
+      "quality": {
+        "name": "Calidad del balance",
+        "state": {
+          "complete": "Completo estimado",
+          "partial": "Parcial",
+          "missing": "Sin lecturas válidas"
+        }
+      },
+      "incomplete_periods": {
+        "name": "Periodos incompletos"
+      }
+    }
+  }
+}

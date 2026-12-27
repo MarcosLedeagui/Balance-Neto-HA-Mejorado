@@ -179,6 +179,8 @@ class BalanceEngine:
             return clean
         if stamp is not None and (start is None or not start <= stamp < start + period_seconds):
             return clean
+        if saved["complete"] and stamp is None:
+            return clean
         if start is None and (saved["imported"] or saved["exported"] or saved["complete"]):
             return clean
         previous = saved.get("last_closed_start")

@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Enhanced Net Balance",
+        "description": "Choose cumulative import and export counters. Power is optional: choose direct house consumption or enable derivation only for a compatible AC topology. Positive grid power means import by default. Stale readings are unavailable.",
+        "data": {
+          "grid_import": "Cumulative imported energy",
+          "grid_export": "Cumulative exported energy",
+          "period": "Period (minutes)",
+          "max_age": "Maximum reading age",
+          "house_power": "Direct house consumption (optional)",
+          "solar_power": "PV production (optional)",
+          "grid_power": "Signed grid power (optional)",
+          "inverter_power": "Net inverter AC power (optional)",
+          "invert_grid": "Invert grid power sign",
+          "derive_house": "Calculate house consumption from AC inverter and grid"
+        }
+      },
+      "reconfigure": {
+        "title": "Enhanced Net Balance",
+        "description": "Choose cumulative import and export counters. Power is optional: choose direct house consumption or enable derivation only for a compatible AC topology. Positive grid power means import by default. Stale readings are unavailable.",
+        "data": {
+          "grid_import": "Cumulative imported energy",
+          "grid_export": "Cumulative exported energy",
+          "period": "Period (minutes)",
+          "max_age": "Maximum reading age",
+          "house_power": "Direct house consumption (optional)",
+          "solar_power": "PV production (optional)",
+          "grid_power": "Signed grid power (optional)",
+          "inverter_power": "Net inverter AC power (optional)",
+          "invert_grid": "Invert grid power sign",
+          "derive_house": "Calculate house consumption from AC inverter and grid"
+        }
+      }
+    },
+    "error": {
+      "same_sensor": "Select two different counters.",
+      "missing_sensor": "Entity does not exist.",
+      "own_sensor": "Do not select an output of this integration as an input.",
+      "invalid_unit": "Unsupported unit (energy: Wh/kWh/MWh; power: W/kW/MW).",
+      "invalid_derivation": "To derive consumption, clear direct consumption and choose grid and AC inverter.",
+      "duplicate": "An entry already uses these two counters."
+    },
+    "abort": {
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "selector": {
+    "period": {
+      "options": {
+        "60": "Hourly (60 min)",
+        "15": "Every 15 min"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Period balance"
+      },
+      "period_imported": {
+        "name": "Period import"
+      },
+      "period_exported": {
+        "name": "Period export"
+      },
+      "net_imported": {
+        "name": "Accumulated net import"
+      },
+      "net_exported": {
+        "name": "Accumulated net export"
+      },
+      "last_balance": {
+        "name": "Last balance"
+      },
+      "forecast": {
+        "name": "Closing forecast"
+      },
+      "house_power": {
+        "name": "House consumption"
+      },
+      "solar_power": {
+        "name": "Solar production"
+      },
+      "grid_power": {
+        "name": "Net grid power"
+      },
+      "grid_import_power": {
+        "name": "Grid import power"
+      },
+      "grid_export_power": {
+        "name": "Grid export power"
+      },
+      "available_power": {
+        "name": "Estimated average import budget"
+      },
+      "period_start": {
+        "name": "Period start"
+      },
+      "period_end": {
+        "name": "Period end"
+      },
+      "last_closed_start": {
+        "name": "Last closed period start"
+      },
+      "remaining_minutes": {
+        "name": "Minutes remaining"
+      },
+      "quality": {
+        "name": "Balance quality",
+        "state": {
+          "complete": "Complete estimate",
+          "partial": "Partial",
+          "missing": "No valid readings"
+        }
+      },
+      "incomplete_periods": {
+        "name": "Incomplete periods"
+      }
+    }
+  }
+}
