@@ -1,94 +1,169 @@
-# Balance Neto HA mejorado
+<div align="center">
 
-**Versión 0.2.0-beta.1 — en pruebas.** Integración personalizada para Home Assistant que calcula el saldo de energía intercambiada con la red por periodos de 60 o 15 minutos. Incluye una tarjeta de panel y potencia instantánea. No controla dispositivos ni modifica el panel de Energía por sí sola.
+# ⚡ Balance Neto HA Mejorado
 
-## Autoría y licencia
+**Tu intercambio energético con la red, de un vistazo.**
 
-Basado en [ha-balance-neto](https://github.com/miguelangellv/ha-balance-neto), de **Miguel Ángel López Vicente** ([@miguelangellv](https://github.com/miguelangellv)). Se conserva el aviso MIT original en [LICENSE](LICENSE). La rama [upstream-reference](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/tree/upstream-reference) contiene una referencia del código fuente y documentación textual original del [commit 1ef260b](https://github.com/miguelangellv/ha-balance-neto/commit/1ef260be3888c3f5524378f7d940cd2051a0df4e).
+Integración personalizada para Home Assistant · Potencia instantánea · Balance diario · Sensores de 15/60 minutos
 
-## Qué muestra
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-18BCF2?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS](https://img.shields.io/badge/HACS-Repositorio%20personalizado-41BDF5)](https://www.hacs.dev/docs/faq/custom_repositories/)
+[![Version](https://img.shields.io/badge/versi%C3%B3n-0.2.0--beta.1-orange)](CHANGELOG.md)
+[![Tests](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/actions/workflows/tests.yml/badge.svg)](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
-- Consumo total instantáneo de la vivienda (W).
-- Producción solar y potencia de intercambio con la red (W).
-- Balance energético de hoy (kWh), energía física importada y exportada desde medianoche local.
-- Balance de ayer, solo cuando se pudo registrar la jornada completa.
+[Instalación](#instalación-rápida) · [Configuración de sensores](docs/installation.md#3-elegir-los-sensores) · [Solución de problemas](docs/troubleshooting.md) · [English](README.en.md)
 
-El balance positivo indica exportación neta y el negativo importación neta. El nuevo balance diario se calcula directamente a partir de los contadores acumulativos originales: energía exportada menos energía importada. No equivale al ahorro ni a la compensación de la factura. Los cálculos de 15/60 minutos y sus entidades siguen disponibles para estadísticas y automatizaciones, sin aparecer en la tarjeta principal.
+</div>
 
-### Vista de la tarjeta
+> [!IMPORTANT]
+> **Beta 0.2.0-beta.1.** Se recomienda probar en paralelo con la integración anterior. El balance es una estimación a partir de contadores físicos, no una medida de facturación ni una valoración económica. No acciona cargas ni modifica el panel de Energía.
 
-La [demostración](docs/demo.html) contiene datos ficticios. El diseño anterior está archivado en [preview.png](docs/preview.png).
+## Así se ve
 
-### Actualización desde 0.1.0-beta.1
+<div align="center">
+<table>
+<tr>
+<th>☀️ Excedente solar</th>
+<th>🌙 Consumo nocturno</th>
+</tr>
+<tr>
+<td><img src="docs/screenshots/solar-surplus.png" alt="Tarjeta: vivienda 1350 W, solar 2100 W, vertido 750 W, balance diario positivo 3,20 kWh" width="370"></td>
+<td><img src="docs/screenshots/night-import.png" alt="Tarjeta: vivienda 492 W, solar 0 W, importación 492 W, balance diario negativo 2,46 kWh" width="370"></td>
+</tr>
+</table>
+</div>
 
-Actualiza la integración instalada desde HACS (o sustituye su directorio completo mediante el método manual), reinicia Home Assistant y cambia la URL del recurso **existente** por la indicada más abajo. No borres la integración ni crees una nueva entrada. Se conservan la configuración, las entidades anteriores y sus acumulados. La tarjeta conserva su mismo tipo y entidad de referencia.
+*Capturas renderizadas con la tarjeta JavaScript del proyecto y datos ficticios. No proceden de una vivienda real.*
 
-La primera jornada tras instalar o actualizar se considera parcial cuando no hay medidas desde medianoche. No recupera retrospectivamente los contadores de ese día desde Recorder. La tarjeta muestra el subtotal como parcial y el balance de ayer solo estará disponible después de cerrar una jornada completa válida. Se usa la zona horaria configurada en Home Assistant, incluidos los cambios de hora; tras un cambio de zona o de contadores físicos se comienza un día parcial nuevo.
+<details>
+<summary>Más estados de la tarjeta · tema claro</summary>
 
-## Instalación beta
+<div align="center">
+<table>
+<tr><th>Primer día parcial</th><th>Sin lecturas válidas</th></tr>
+<tr>
+<td><img src="docs/screenshots/partial-day.png" alt="Día parcial con saldo de +0,28 kWh y balance de ayer no disponible" width="370"></td>
+<td><img src="docs/screenshots/missing-data.png" alt="Tarjeta con guiones y aviso de lecturas no válidas" width="370"></td>
+</tr>
+</table>
+</div>
 
-Requisito de versión declarado: Home Assistant 2025.8 o posterior. Pruebas de integración con Core 2025.8.3 y 2026.10.0. Valida en tu instalación antes de usarlo para decisiones de autoconsumo.
+</details>
 
-### HACS (repositorio personalizado)
+Explora los cuatro escenarios en la [demo local](#demostración-local).
 
-1. Crea una copia de seguridad de Home Assistant.
-2. En HACS, abre el menú de tres puntos, Repositorios personalizados.
-3. Añade `https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado` con categoría **Integración**.
-4. Si HACS ofrece la descarga, instala **Balance Neto HA Mejorado**. Si no está disponible en HACS, utiliza el método manual.
-5. Reinicia Home Assistant.
-6. Abre Ajustes → Dispositivos y servicios → Añadir integración → Balance Neto HA Mejorado.
+## Qué obtienes
 
-### Instalación manual (alternativa)
+- **Potencia en tiempo real (W):** consumo de vivienda, producción solar e importación o vertido a la red, según los sensores disponibles.
+- **Balance energético de hoy (kWh):** diferencia entre la energía física exportada e importada desde la medianoche local; muestra si el saldo es positivo o negativo.
+- **Balance de ayer:** únicamente cuando el motor pudo contabilizar una jornada completa válida.
+- **24 sensores:** incluye los balances de 15/60 minutos, calidad de lectura y estimaciones de potencia para tus propias automatizaciones.
+- **Compatibilidad:** configuración visual, español e inglés, temas de Home Assistant, persistencia de los cálculos y normalización de unidades.
+- **Sin dependencias externas del frontend:** la tarjeta está incluida en la integración; no requiere card-mod ni una segunda descarga HACS.
 
-Descarga el repositorio en ZIP desde GitHub (Code → Download ZIP). Copia **solo** el directorio `custom_components/balance_neto_mejorado` completo dentro de `/config/custom_components/` de Home Assistant, incluido el subdirectorio `www`. Reinicia y añade la integración desde Ajustes.
+## Instalación rápida
 
-La integración tiene un dominio propio, por lo que puede convivir con Balance Neto original. No copies archivos sobre el directorio `balance_neto` existente ni cambies todavía los sensores del panel de Energía. El histórico de la nueva integración comienza con sus propias entidades.
+**Antes:** Home Assistant 2025.8 o posterior, dos contadores acumulativos de importación/exportación y una copia de seguridad. HACS es opcional; también hay instalación manual.
 
-## Configuración de sensores
+### 1. Instala la integración
 
-| Entrada | Unidades | Requisito |
-|---|---|---|
-| Contador acumulado importado | Wh, kWh, MWh | Obligatorio, creciente y distinto del exportado |
-| Contador acumulado exportado | Wh, kWh, MWh | Obligatorio, creciente |
-| Consumo directo de vivienda | W, kW, MW | Preferente; opcional |
-| Producción fotovoltaica | W, kW, MW | Opcional |
-| Potencia de red con signo | W, kW, MW | Opcional; positiva al importar (inversión configurable) |
-| Potencia AC neta de inversor | W, kW, MW | Opcional; positiva al inyectar al bus AC |
+En HACS, abre **⋮ → Repositorios personalizados**, introduce la URL y elige **Integración**.
 
-Si no existe un sensor directo de consumo, se puede activar explícitamente el cálculo
-`P_vivienda = P_inversor_AC_neta + P_red_firmada`. Solo úsalo si todos los intercambios están representados por esos dos sensores y la topología AC es compatible. Una batería AC independiente, otros inversores o un sensor de producción DC pueden invalidar la fórmula. El consumo directo tiene prioridad; si esa lectura falta, no se inventa el consumo.
+```text
+https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado
+```
 
-La antigüedad máxima configurable (180 s inicialmente) limita el uso de lecturas obsoletas, utilizando el tiempo de publicación del estado en Home Assistant. Si el medidor solo publica cuando cambia, es posible que debas ajustar el límite según su frecuencia real; una lectura antigua no equivale a cero. La configuración se puede cambiar desde Reconfigurar en la integración.
+Descarga **Balance Neto HA Mejorado** y reinicia Home Assistant. Este repositorio usa el canal beta; si HACS no ofrece una descarga, sigue la [alternativa manual](docs/installation.md#instalación-manual-sin-hacs).
 
-## Tarjeta del dashboard
+### 2. Configura tus sensores
 
-1. Activa modo avanzado en tu perfil si fuese necesario.
-2. En Ajustes → Paneles de control → Recursos, añade este recurso de tipo **Módulo JavaScript**:
-   `/balance_neto_mejorado/card.js?v=0.2.0-beta.1`
-3. En tu dashboard, Añadir tarjeta → Balance Neto HA Mejorado. Selecciona la entidad **Calidad del balance** de la entrada correspondiente. La tarjeta encuentra las demás entidades por su identificador de integración.
-4. También puedes usar YAML (cambia el identificador de ejemplo por el de tu instalación):
+En **Configuración → Dispositivos y servicios → Añadir integración**, busca **Balance Neto HA Mejorado**. Selecciona los dos contadores de energía acumulada y, si dispones de ellos, los sensores de potencia.
+
+| Mínimo necesario | Unidad admitida |
+| --- | --- |
+| Energía importada acumulada de la red | Wh, kWh, MWh |
+| Energía exportada acumulada a la red | Wh, kWh, MWh |
+
+Los sensores de potencia son **opcionales** (W, kW, MW). Si tu medidor usa valor negativo al importar, activa **Invertir signo de potencia de red**. Consulta la [guía con ejemplo sin batería](docs/installation.md#ejemplo-fotovoltaica-sin-batería) antes de activar el cálculo de consumo.
+
+### 3. Registra la tarjeta
+
+En **Configuración → Paneles de control → ⋮ → Recursos**, añade un recurso de tipo **Módulo JavaScript**:
+
+```text
+/balance_neto_mejorado/card.js?v=0.2.0-beta.1
+```
+
+Si no ves Recursos, comprueba el modo avanzado de tu perfil. Si ya existe el recurso de una versión anterior, **edítalo** en lugar de duplicarlo.
+
+### 4. Añade la tarjeta al panel
+
+Edita tu panel → Añadir tarjeta → pestaña **Por tarjeta** (no Por entidad) → **Balance Neto HA Mejorado**. Selecciona la entidad **Calidad del balance** de esta integración y guarda.
+
+Si no aparece, usa el editor manual YAML y sustituye la entidad de ejemplo por el ID real de tu instalación:
 
 ```yaml
 type: custom:balance-neto-mejorado-card
 entity: sensor.balance_neto_mejorado_calidad_del_balance
 ```
 
-El editor permite cambiar entidad y título. Las claves antiguas max_kwh y deadband_kwh se aceptan pero se ignoran (ya no hay indicador semicircular). La tarjeta usa los temas de Home Assistant, es adaptable y muestra guiones cuando no hay datos. Al actualizar, incrementa el parámetro de versión del recurso o recarga el navegador si ves una versión anterior.
+> [!TIP]
+> Una tarjeta «Mosaico» con estado «Actualizado» corresponde a la entidad de actualización de HACS, no al panel energético. [Si no aparece la tarjeta personalizada, sigue estas comprobaciones](docs/troubleshooting.md#no-aparece-la-tarjeta-o-aparece-un-mosaico-de-actualización).
 
-Puedes ver una [demostración con datos ficticios](docs/demo.html) sirviendo la raíz del repositorio localmente con `python -m http.server 8000` y abriendo `http://localhost:8000/docs/demo.html`.
+### 5. Comprueba los resultados
 
-## Precisión y tratamiento de errores
+- De noche y sin batería: producción solar 0 W y consumo aproximadamente igual a la importación.
+- Con excedente: el indicador de red muestra **Vertido**.
+- Tras instalar a mitad de la jornada: **Día parcial** es normal. El balance de ayer no estará disponible hasta cerrar una jornada completa válida.
 
-- El motor diario se mantiene separado del motor de 15/60 minutos. Usa la medianoche local y conserva su estado al reiniciar. Si falta una frontera de medianoche o retrocede un contador, la parte incompleta no se presenta como un saldo de día completo. La interpolación de medianoche es una estimación con dos muestras próximas.
+No es necesario quitar el Balance Neto original. [Guía paso a paso, reconfiguración y actualización](docs/installation.md) · [Comprobaciones con los contadores](docs/validation.md#prueba-de-aceptación-en-una-vivienda).
 
-- El reloj se alinea a los intervalos UTC de 60/15 minutos, que coinciden con las horas y cuartos de hora civiles en España incluso en los cambios de hora. En otras zonas con desplazamiento no múltiplo del periodo, comprueba los límites.
-- Se procesan los estados al cambiar y se realiza una comprobación cada 10 segundos; se intenta cerrar en el límite correspondiente. Las lecturas de los contadores pueden estar retrasadas respecto al instante real. Cuando se cruza un límite con dos muestras próximas, se interpola linealmente. No es una medición de facturación y no reproduce necesariamente el contador de la distribuidora.
-- Un periodo iniciado a mitad se marca parcial. Si falta un límite, un contador retrocede o se reinicia, el periodo incompleto no se añade a los acumulados netos; se contabiliza como incompleto. El último balance aparece como no disponible si no se pudo cerrar el periodo completo.
-- Se conserva el estado en almacenamiento propio de HA al cierre, cada minuto y al descargar la integración. Si cambia un contador de entrada o la duración del periodo, se conserva lo ya acumulado y se inicia un periodo nuevo parcial. Los históricos anteriores no se recalculan.
-- El presupuesto teórico de importación es `max(0, B_kWh) × 3.600.000 / segundos_restantes` W. No es la potencia total de la vivienda ni una consigna: depende del saldo, del tiempo y de futuros cambios de consumo y producción. No tiene en cuenta potencia contratada, límites de circuitos ni batería. La previsión usa una potencia de red constante; ambas estimaciones se desactivan en periodos parciales o sin lecturas.
+## Entiende el saldo
 
-Consulta [arquitectura y entidades](docs/architecture.md) y [pruebas y validación](docs/validation.md).
+| Resultado | Significado |
+| --- | --- |
+| 🟢 +3,20 kWh | Exportación del día mayor que importación |
+| 🔴 −2,46 kWh | Importación del día mayor que exportación |
+| 🟡 0,00 kWh | Equilibrio al nivel de precisión mostrado |
+| — | Lectura no disponible o resultado completo aún inexistente |
 
-## Estado
+`Balance diario = energía exportada hoy − energía importada hoy`
 
-Beta para instalación en paralelo. La migración de estadísticas de la integración original, las estimaciones económicas con tarifas, las automatizaciones que accionan cargas y la publicación como integración oficial no forman parte de esta beta. Antes de pasar a una versión estable, hay que contrastar cierres con mediciones reales y validar el panel en tu versión de Home Assistant.
+El valor diario **no es la suma de previsiones de los intervalos**: usa los contadores acumulativos originales. Los sensores de 15/60 minutos permanecen disponibles para estadísticas y automatizaciones. Son independientes del saldo diario que muestra la tarjeta.
+
+> [!NOTE]
+> Si instalas o actualizas después de medianoche sin datos previos, el subtotal es parcial; no se reconstruye el histórico desde Recorder. Consulta la [precisión y límites del cálculo](docs/measurement.md).
+
+## Demostración local
+
+Descarga el repositorio y ejecuta desde su raíz:
+
+```bash
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Abre [http://localhost:8000/docs/demo.html](http://localhost:8000/docs/demo.html). Selecciona escenario y tema. No necesita Home Assistant ni envía datos a servicios externos. La demo monta el mismo archivo `card.js` con estados ficticios y elementos visuales de prueba.
+
+## Documentación
+
+| Guía | Contenido |
+| --- | --- |
+| [Instalación y configuración](docs/installation.md) | HACS, instalación manual, sensores, tarjeta y actualización |
+| [Solución de problemas](docs/troubleshooting.md) | Incidencias de instalación, signo, sensores duplicados, guiones y cambio de día |
+| [Medición y límites](docs/measurement.md) | Balance diario, fronteras, huecos, precisión y estimaciones |
+| [Arquitectura y entidades](docs/architecture.md) | Flujo de datos y catálogo técnico |
+| [Validación y pruebas](docs/validation.md) | Pruebas automáticas y verificación con una vivienda |
+| [Cambios de versión](CHANGELOG.md) | Evolución del proyecto |
+
+## Colaborar
+
+¿Has probado esta integración con tu inversor o medidor? Comparte resultados en [Issues](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/issues). Incluye versión de HA, versión de la integración, unidades, frecuencia de publicación y pasos para reproducir el problema. No publiques credenciales, IP privadas ni datos personales.
+
+Si el proyecto te resulta útil, una ⭐ ayuda a que otros usuarios lo encuentren.
+
+## Autoría y licencia
+
+Desarrollado por [Marcos Ledeagui](https://github.com/MarcosLedeagui), basado en [ha-balance-neto](https://github.com/miguelangellv/ha-balance-neto), de **Miguel Ángel López Vicente** ([@miguelangellv](https://github.com/miguelangellv)). Se conserva el aviso MIT original en [LICENSE](LICENSE). La rama [upstream-reference](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/tree/upstream-reference) contiene una referencia del código fuente y documentación textual original del [commit 1ef260b](https://github.com/miguelangellv/ha-balance-neto/commit/1ef260be3888c3f5524378f7d940cd2051a0df4e).
+
+Proyecto independiente de Home Assistant y HACS, no incluido actualmente en el catálogo oficial de HACS. Las tarifas, la migración de estadísticas de la integración original y el control automático de cargas quedan fuera de esta beta.

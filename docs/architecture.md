@@ -52,7 +52,7 @@ El motor diario usa límites en la zona horaria configurada y admite jornadas de
 
 ## Trabajo pendiente
 
-- Validar resultados con los sensores del usuario, frecuencia de actualización y topología de batería.
-- Verificar compatibilidad HACS en la instalación y comportamiento de la tarjeta en navegadores reales.
+- Ampliar la validación a periodos largos, distintos modelos de medidores/inversores, cadencias de publicación y topologías con batería. Ya existe una comprobación funcional inicial sin batería ([validación](validation.md#comprobaciones-de-la-instalación-inicial)).
+- Verificar la compatibilidad de HACS y del frontend de HA en más versiones y navegadores. Las capturas renderizadas con datos ficticios no sustituyen esas pruebas.
 - Definir migración explícita de entidades y estadísticas si el usuario decide sustituir su integración original.
 - Tarifas, estimaciones económicas dependientes del contrato y estrategias de carga son mejoras posteriores. No se conectan cargas automáticamente.
