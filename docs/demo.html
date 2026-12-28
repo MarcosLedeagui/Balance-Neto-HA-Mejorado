@@ -1,27 +1,105 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Balance Neto HA Mejorado — demostración</title>
 <style>
-:root{color-scheme:dark;--primary-text-color:#eee;--secondary-text-color:#a9b5c3;--primary-color:#7cbaf3;--secondary-background-color:#202a35;--card-background-color:#17212b;--divider-color:#354252;--success-color:#6bc58b;--error-color:#f27b75;--warning-color:#edb743}
-body{margin:0;background:#101820;font:14px system-ui;color:var(--primary-text-color)}
-main{max-width:460px;margin:16px auto;padding:10px}
-ha-card{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px}
-ha-icon::after{content:"⚡";font-size:var(--mdc-icon-size,20px)}
-p{font-size:12px;color:var(--secondary-text-color)}
-</style></head>
-<body><main><p>Demostración con datos ficticios. No conectada a Home Assistant.</p>
+:root {
+  color-scheme: dark;
+  --primary-text-color:#ebebeb; --secondary-text-color:#aaa;
+  --primary-color:#00a4c9; --secondary-background-color:#292929;
+  --card-background-color:#1c1c1c; --divider-color:#3d3d3d;
+  --success-color:#62bc78; --error-color:#f26860; --warning-color:#ffb52e;
+  --primary-font-family:system-ui,sans-serif;
+  --page:#111; --ui:#272727;
+}
+:root[data-theme="light"] {
+  color-scheme:light;
+  --primary-text-color:#222; --secondary-text-color:#586269;
+  --primary-color:#067f9f; --secondary-background-color:#f5f7f8;
+  --card-background-color:#fff; --divider-color:#dbe0e3;
+  --success-color:#267a42; --error-color:#b73a31; --warning-color:#996100;
+  --page:#eef1f3; --ui:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font:14px var(--primary-font-family);color:var(--primary-text-color)}
+main{max-width:460px;margin:20px auto;padding:12px}
+h1{font-size:20px;margin:0 0 6px}
+p{font-size:12px;color:var(--secondary-text-color);line-height:1.55;margin:5px 0 14px}
+.controls{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:16px}
+label{display:grid;gap:5px;font-size:12px;color:var(--secondary-text-color)}
+select{font:inherit;color:var(--primary-text-color);background:var(--ui);border:1px solid var(--divider-color);border-radius:8px;padding:8px;min-width:0}
+</style>
+</head>
+<body><main>
+<h1>Balance Neto HA Mejorado</h1>
+<p>Demostración con datos ficticios. La tarjeta es la misma que se instala en Home Assistant; aquí no se conecta a ninguna instalación.</p>
+<div class="controls">
+<label>Escenario<select id="scenario">
+<option value="solar">Excedente solar</option>
+<option value="night">Consumo nocturno</option>
+<option value="partial">Primer día (parcial)</option>
+<option value="missing">Sin lecturas válidas</option>
+</select></label>
+<label>Tema<select id="theme"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label>
+</div>
 <balance-neto-mejorado-card id="card"></balance-neto-mejorado-card>
 </main><script type="module">
 import "../custom_components/balance_neto_mejorado/www/card.js";
-const values={
-house_power:[1350,"W"],solar_power:[2100,"W"],grid_power:[-750,"W"],
-daily_balance:[3.2,"kWh"],daily_imported:[2.8,"kWh"],daily_exported:[6,"kWh"],
-yesterday_balance:[1.85,"kWh"],daily_quality:["complete"],quality:["complete"]};
-const states=Object.fromEntries(Object.entries(values).map(([k,[v,u]])=>["sensor.demo_"+k,{
-  entity_id:"sensor.demo_"+k,state:String(v),attributes:{balance_neto_mejorado_entry:"demo",balance_neto_mejorado_key:k,unit_of_measurement:u}}]));
-const card=document.getElementById("card");
+
+// Minimal local stand-ins for the HA card container and icons in this demo.
+customElements.define("ha-card", class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"}).innerHTML =
+      '<style>:host{display:block;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px}</style><slot></slot>';
+  }
+});
+
+const icons = {
+  "mdi:lightning-bolt": '<path fill="currentColor" d="M13 1 4 14h7l-1 9 10-14h-7z"/>',
+  "mdi:home-lightning-bolt": '<path fill="currentColor" d="m12 2 11 9h-3v11H4V11H1z"/><path fill="var(--secondary-background-color)" d="m13 7-5 7h4l-1 6 6-9h-4z"/>',
+  "mdi:solar-power": '<circle cx="18" cy="5" r="3" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="m7 10 11 0 3 8H3l4-8Zm-2 4h14M10 10l-1 8m5-8 1 8m-3 0v4m-5 0h10"/>',
+  "mdi:transmission-tower": '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 22 12 2l7 20M7 16h10M6 22l10-6m2 6L8 16M5 8h14M7 12h10M4 8v3m16-3v3"/>'
+};
+customElements.define("ha-icon", class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({mode:"open"}).innerHTML =
+      '<style>:host{display:inline-flex;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);vertical-align:middle}svg{width:100%;height:100%}</style>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (icons[this.getAttribute("icon")] || "") + '</svg>';
+  }
+});
+const scenarios = {
+  solar: {house_power:[1350,"W"],solar_power:[2100,"W"],grid_power:[-750,"W"],
+    daily_balance:[3.2,"kWh"],daily_imported:[2.8,"kWh"],daily_exported:[6,"kWh"],
+    yesterday_balance:[1.85,"kWh"],daily_quality:["complete"],quality:["complete"]},
+  night: {house_power:[492,"W"],solar_power:[0,"W"],grid_power:[492,"W"],
+    daily_balance:[-2.46,"kWh"],daily_imported:[2.46,"kWh"],daily_exported:[0,"kWh"],
+    yesterday_balance:[3.2,"kWh"],daily_quality:["complete"],quality:["complete"]},
+  partial: {house_power:[680,"W"],solar_power:[920,"W"],grid_power:[-240,"W"],
+    daily_balance:[.28,"kWh"],daily_imported:[.12,"kWh"],daily_exported:[.4,"kWh"],
+    yesterday_balance:["unavailable","kWh"],daily_quality:["partial"],quality:["partial"]},
+  missing: {house_power:["unavailable","W"],solar_power:["unavailable","W"],grid_power:["unavailable","W"],
+    daily_balance:["unavailable","kWh"],daily_imported:["unavailable","kWh"],daily_exported:["unavailable","kWh"],
+    yesterday_balance:["unavailable","kWh"],daily_quality:["missing"],quality:["missing"]}
+};
+const card = document.getElementById("card");
+const scenario = document.getElementById("scenario");
+const theme = document.getElementById("theme");
+const query = new URLSearchParams(location.search);
+if (Object.hasOwn(scenarios, query.get("scenario"))) scenario.value = query.get("scenario");
+if (["light","dark"].includes(query.get("theme"))) theme.value = query.get("theme");
 card.setConfig({entity:"sensor.demo_quality"});
-card.hass={language:"es",config:{time_zone:"Europe/Madrid"},states};
-document.documentElement.dataset.cardReady=String(card.shadowRoot.getElementById("house").textContent.includes("1350") || card.shadowRoot.getElementById("house").textContent.includes("1.350"));
+function render() {
+  const values = scenarios[scenario.value];
+  const states = Object.fromEntries(Object.entries(values).map(([k,[v,u]])=>["sensor.demo_"+k,{
+    entity_id:"sensor.demo_"+k,state:String(v),attributes:{balance_neto_mejorado_entry:"demo",balance_neto_mejorado_key:k,unit_of_measurement:u}}]));
+  document.documentElement.dataset.theme = theme.value;
+  card.hass = {language:"es",config:{time_zone:"Europe/Madrid"},states};
+  document.documentElement.dataset.cardReady = "true";
+}
+scenario.addEventListener("change", render);
+theme.addEventListener("change", render);
+render();
 </script></body></html>

@@ -1,0 +1,28 @@
+name: Documentation preview capture
+on:
+  push:
+    branches: ['docs/readme-refresh']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python docs/capture_demo.py
+      - name: Export generated images for documentation
+        run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          for p in sorted(Path('docs/screenshots').glob('*.png')):
+              data = base64.b64encode(p.read_bytes()).decode()
+              for i in range(0, len(data), 2000):
+                  print(f'BNSCREEN:{p.name}:{i//2000}:{data[i:i+2000]}')
+          PY
