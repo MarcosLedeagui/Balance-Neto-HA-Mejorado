@@ -24,6 +24,14 @@ DOMAIN = "balance_neto_mejorado"
 ENTRY = "balance_neto_mejorado_entry"
 KEY = "balance_neto_mejorado_key"
 SOURCE = Path(__file__).resolve().parents[1] / "custom_components" / DOMAIN
+SENSOR_KEYS = {
+    "balance", "daily_balance", "daily_imported", "daily_exported", "yesterday_balance",
+    "daily_quality", "period_imported", "period_exported", "net_imported",
+    "net_exported", "last_balance", "forecast", "house_power", "solar_power",
+    "grid_power", "grid_import_power", "grid_export_power", "available_power",
+    "period_start", "period_end", "last_closed_start", "remaining_minutes",
+    "quality", "incomplete_periods",
+}
 
 
 async def run():
@@ -59,6 +67,14 @@ async def run():
             }
             invalid = await hass.config_entries.flow.async_configure(form["flow_id"], {**data, "grid_export": "sensor.import_meter"})
             assert invalid["type"] == FlowResultType.FORM and invalid["errors"]["grid_export"] == "same_sensor", invalid
+            for changes, key, error in (
+                ({"grid_import": "sensor.house_meter"}, "grid_import", "invalid_unit"),
+                ({"derive_house": True}, "derive_house", "invalid_derivation"),
+            ):
+                invalid = await hass.config_entries.flow.async_configure(
+                    form["flow_id"], {**data, **changes}
+                )
+                assert invalid["type"] == FlowResultType.FORM and invalid["errors"][key] == error, invalid
             result = await hass.config_entries.flow.async_configure(form["flow_id"], data)
             assert result["type"] == FlowResultType.CREATE_ENTRY, result
             await hass.async_block_till_done()
@@ -71,7 +87,25 @@ async def run():
                 state = hass.states.get(registered[key])
                 assert state is not None, key
                 return state.state
-            assert len(registered) == 24, registered.keys()
+            assert set(registered) == SENSOR_KEYS, registered.keys()
+
+            def assert_sensor_identity():
+                current = {item.unique_id: item.entity_id
+                           for item in er.async_entries_for_config_entry(registry, entry.entry_id)}
+                assert current == {f"{entry.entry_id}-{key}": entity_id
+                                   for key, entity_id in registered.items()}, current
+                # Available sensors expose the metadata used by the dashboard;
+                # registration must remain stable even for unavailable sensors.
+                for key, entity_id in registered.items():
+                    state = hass.states.get(entity_id)
+                    assert state is not None, entity_id
+                    if state.state not in ("unknown", "unavailable"):
+                        assert state.attributes[ENTRY] == entry.entry_id, entity_id
+                        assert state.attributes[KEY] == key, entity_id
+
+            assert_sensor_identity()
+            assert float(read("grid_power")) == -600
+            assert float(read("grid_import_power")) == 0
             assert float(read("house_power")) == 1800, read("house_power")
             assert float(read("solar_power")) == 2400
             assert float(read("grid_export_power")) == 600
@@ -99,18 +133,36 @@ async def run():
             await hass.async_block_till_done()
             assert abs(float(read("balance"))-.3) < 1e-6
             assert abs(float(read("daily_balance"))-.3) < 1e-6
+            assert_sensor_identity()
             reconfigure = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
             new_data = {k:v for k,v in data.items() if k != "house_power"}
-            new_data.update(inverter_power="sensor.inverter_meter", derive_house=True)
+            # The same export sign should be shown even with the opposite
+            # raw convention when the installation is reconfigured.
+            hass.states.async_set("sensor.grid_meter", "0.6", {"unit_of_measurement": "kW"})
+            new_data.update(inverter_power="sensor.inverter_meter", derive_house=True, invert_grid=True)
             result = await hass.config_entries.flow.async_configure(reconfigure["flow_id"], new_data)
             assert result["type"] == FlowResultType.ABORT and result["reason"] == "reconfigure_successful", result
             await hass.async_block_till_done()
             assert entry.state == ConfigEntryState.LOADED, entry.state
             assert float(read("house_power")) == 1800, read("house_power")
             assert abs(float(read("balance"))-.3) < 1e-6
+            assert_sensor_identity()
+            assert float(read("grid_power")) == -600
+            assert float(read("grid_import_power")) == 0
+            assert float(read("grid_export_power")) == 600
+            hass.states.async_set("sensor.grid_meter", "-0.5", {"unit_of_measurement": "kW"})
+            hass.states.async_set("sensor.inverter_meter", "0", {"unit_of_measurement": "W"})
+            hass.states.async_set("sensor.solar_meter", "0", {"unit_of_measurement": "W"})
+            await hass.async_block_till_done()
+            assert float(read("house_power")) == 500
+            assert float(read("solar_power")) == 0
+            assert float(read("grid_power")) == 500
+            assert float(read("grid_import_power")) == 500
+            assert float(read("grid_export_power")) == 0
+            assert abs(float(read("daily_balance"))-.3) < 1e-6
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
-            print("HA smoke: configuration/reconfiguration, 24 sensors, units, updates, unavailable, persistence and unload passed.")
+            print("HA smoke: validation, configuration/reconfiguration, 24 stable sensor identities and metadata, units, inverted grid sign, day/night, updates, unavailable, persistence and unload passed.")
         finally:
             await hass.async_stop(force=True)
             sys.path.remove(temp)
