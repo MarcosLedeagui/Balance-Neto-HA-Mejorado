@@ -18,7 +18,7 @@ Esta guía corresponde a **0.2.0-beta.2**. Menús en español: según la traducc
 1. Abre HACS en la barra lateral. Menú de tres puntos → **Repositorios personalizados**.
 2. Pega `https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado`.
 3. Tipo/categoría: **Integración**. Pulsa Añadir.
-4. Abre la ficha **Balance Neto HA Mejorado** y pulsa Descargar. Es una beta: activa las versiones preliminares para este repositorio en HACS si no aparece en la lista. Si no ofrece descarga, utiliza el ZIP manual. No es un repositorio de tipo «Panel de control».
+4. Abre la ficha **Balance Neto HA Mejorado** y pulsa Descargar. Es una beta: activa las versiones preliminares para este repositorio en HACS si no aparece en la lista. Consulta [las entidades de interruptor de HACS](https://hacs.dev/docs/use/entities/switch/): en versiones actuales HACS ofrece un interruptor de pre-releases por repositorio (deshabilitado de forma predeterminada). Si no ofrece descarga, utiliza el ZIP manual. No es un repositorio de tipo «Panel de control».
 5. Reinicia Home Assistant (Configuración → Sistema → Reiniciar, según versión).
 6. Configuración → Dispositivos y servicios → Añadir integración. Busca **Balance Neto HA Mejorado** y abre el formulario.
 
@@ -26,7 +26,7 @@ Referencia: [repositorios personalizados de HACS](https://www.hacs.dev/docs/faq/
 
 ### Instalación manual (sin HACS)
 
-1. En GitHub, Code → Download ZIP de la rama principal.
+1. Descarga el código fuente ZIP de la [Release deseada](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/releases). Si no hay una release publicada, puedes usar Code → Download ZIP de la rama principal.
 2. Descomprime y copia el directorio completo `custom_components/balance_neto_mejorado` dentro del directorio de configuración de HA (normalmente `/config/custom_components/`).
 3. Verifica esta estructura (el subdirectorio `www` es imprescindible):
 
