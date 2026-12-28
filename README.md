@@ -8,7 +8,7 @@ Integración personalizada para Home Assistant · Potencia instantánea · Balan
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-18BCF2?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/)
 [![HACS](https://img.shields.io/badge/HACS-Repositorio%20personalizado-41BDF5)](https://www.hacs.dev/docs/faq/custom_repositories/)
-[![Version](https://img.shields.io/badge/versi%C3%B3n-0.2.0--beta.1-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/versi%C3%B3n-0.2.0--beta.2-orange)](CHANGELOG.md)
 [![Tests](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/actions/workflows/tests.yml/badge.svg)](https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado/actions/workflows/tests.yml)
 [![License](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
@@ -17,7 +17,7 @@ Integración personalizada para Home Assistant · Potencia instantánea · Balan
 </div>
 
 > [!IMPORTANT]
-> **Beta 0.2.0-beta.1.** Se recomienda probar en paralelo con la integración anterior. El balance es una estimación a partir de contadores físicos, no una medida de facturación ni una valoración económica. No acciona cargas ni modifica el panel de Energía.
+> **Beta 0.2.0-beta.2.** Se recomienda probar en paralelo con la integración anterior. El balance es una estimación a partir de contadores físicos, no una medida de facturación ni una valoración económica. No acciona cargas ni modifica el panel de Energía.
 
 ## Así se ve
 
@@ -74,7 +74,7 @@ En HACS, abre **⋮ → Repositorios personalizados**, introduce la URL y elige 
 https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado
 ```
 
-Descarga **Balance Neto HA Mejorado** y reinicia Home Assistant. Este repositorio usa el canal beta; si HACS no ofrece una descarga, sigue la [alternativa manual](docs/installation.md#instalación-manual-sin-hacs).
+Descarga **Balance Neto HA Mejorado** y reinicia Home Assistant. Este repositorio usa el canal beta: activa la opción de versiones preliminares de la integración en HACS si no aparece la beta. Si HACS no ofrece una descarga, sigue la [alternativa manual](docs/installation.md#instalación-manual-sin-hacs).
 
 ### 2. Configura tus sensores
 
@@ -92,7 +92,7 @@ Los sensores de potencia son **opcionales** (W, kW, MW). Si tu medidor usa valor
 En **Configuración → Paneles de control → ⋮ → Recursos**, añade un recurso de tipo **Módulo JavaScript**:
 
 ```text
-/balance_neto_mejorado/card.js?v=0.2.0-beta.1
+/balance_neto_mejorado/card.js?v=0.2.0-beta.2
 ```
 
 Si no ves Recursos, comprueba el modo avanzado de tu perfil. Si ya existe el recurso de una versión anterior, **edítalo** en lugar de duplicarlo.

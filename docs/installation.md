@@ -2,11 +2,11 @@
 
 [← Inicio](../README.md) · [Problemas frecuentes](troubleshooting.md) · [Validación](validation.md)
 
-Esta guía corresponde a **0.2.0-beta.1**. Menús en español: según la traducción o versión, «Configuración» puede aparecer como «Ajustes» (Settings).
+Esta guía corresponde a **0.2.0-beta.2**. Menús en español: según la traducción o versión, «Configuración» puede aparecer como «Ajustes» (Settings).
 
 ## 1. Preparación
 
-- Home Assistant **2025.8 o posterior** (mínimo declarado en `hacs.json`). La beta anterior se probó con Core 2025.8.3 y 2026.10.0; consulta [el alcance de las pruebas](validation.md).
+- Home Assistant **2025.8 o posterior** (mínimo declarado en `hacs.json`). La beta se probó con Core 2025.8.3 y 2026.10.0; consulta [el alcance de las pruebas](validation.md).
 - Identifica dos contadores acumulativos distintos: energía importada y energía exportada de la red (Wh, kWh o MWh).
 - Si tienes paneles FV, identifica la potencia activa AC del inversor y del medidor. No hacen falta baterías.
 - Haz una copia de seguridad. Conserva el Balance Neto original y el panel de Energía durante la validación. El dominio nuevo es `balance_neto_mejorado`, no `balance_neto`.
@@ -18,7 +18,7 @@ Esta guía corresponde a **0.2.0-beta.1**. Menús en español: según la traducc
 1. Abre HACS en la barra lateral. Menú de tres puntos → **Repositorios personalizados**.
 2. Pega `https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado`.
 3. Tipo/categoría: **Integración**. Pulsa Añadir.
-4. Abre la ficha **Balance Neto HA Mejorado** y pulsa Descargar. Es una beta: si no aparece una versión publicada, HACS puede ofrecer el código de la rama principal; si no ofrece descarga, utiliza el ZIP manual. No es un repositorio de tipo «Panel de control».
+4. Abre la ficha **Balance Neto HA Mejorado** y pulsa Descargar. Es una beta: activa las versiones preliminares para este repositorio en HACS si no aparece en la lista. Si no ofrece descarga, utiliza el ZIP manual. No es un repositorio de tipo «Panel de control».
 5. Reinicia Home Assistant (Configuración → Sistema → Reiniciar, según versión).
 6. Configuración → Dispositivos y servicios → Añadir integración. Busca **Balance Neto HA Mejorado** y abre el formulario.
 
@@ -131,7 +131,7 @@ Una vez que la integración esté cargada:
 
 | Campo | Valor |
 | --- | --- |
-| URL | `/balance_neto_mejorado/card.js?v=0.2.0-beta.1` |
+| URL | `/balance_neto_mejorado/card.js?v=0.2.0-beta.2` |
 | Tipo | Módulo JavaScript |
 
 Si falta el menú, activa modo avanzado en tu perfil. Si tu instalación gestiona recursos con YAML, añade esta misma URL y tipo `module` a la lista vigente sin eliminar otros recursos. El propio componente sirve ese archivo; no hay que copiarlo a `/config/www` ni instalar card-mod. Referencia: [registro de recursos de HA](https://contributors.home-assistant.io/frontend/custom-ui/resources/).
@@ -155,7 +155,7 @@ title: Gestión energética
 ## 6. Reconfigurar, actualizar o desinstalar
 
 - Para completar sensores que falten o corregir signos, ve a **Configuración → Dispositivos y servicios → Balance Neto HA Mejorado → ⋮ → Reconfigurar**. No elimines una entrada solo para cambiar opciones.
-- Al pasar desde `0.1.0-beta.1`, actualiza por el método con que instalaste, reinicia y edita el recurso existente con `?v=0.2.0-beta.1`. No necesitas crear otra tarjeta o entrada. Las antiguas opciones YAML `max_kwh` y `deadband_kwh` se ignoran: el indicador de intervalo ya no está en la tarjeta.
+- Al pasar desde una beta anterior, haz una copia de seguridad, actualiza por el método con que instalaste, reinicia y edita el recurso existente con `?v=0.2.0-beta.2`. No necesitas crear otra tarjeta o entrada. Las antiguas opciones YAML `max_kwh` y `deadband_kwh` se ignoran: el indicador de intervalo ya no está en la tarjeta.
 - Los sensores de 15/60 minutos siguen disponibles. La integración conserva su estado con el mismo par de contadores; si cambias los contadores, se inicia una nueva jornada parcial. Consulta [medición y límites](measurement.md).
 - Eliminar expresamente la entrada borra el estado persistido propio de esa entrada; no uses la desinstalación como primer diagnóstico. Haz copia antes de quitarla. Si decides desinstalar, retira primero las tarjetas que la referencien, elimina su recurso y después la entrada y el componente mediante el método de instalación.
 

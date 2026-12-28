@@ -11,7 +11,7 @@ Recopilación de los síntomas observados durante la instalación inicial en una
 **Solución:**
 
 1. Confirma que la integración está añadida en Dispositivos y servicios y que tiene entidades.
-2. Comprueba el recurso `/balance_neto_mejorado/card.js?v=0.2.0-beta.1`, tipo Módulo JavaScript. Debe haber un único recurso para esta tarjeta.
+2. Comprueba el recurso `/balance_neto_mejorado/card.js?v=0.2.0-beta.2`, tipo Módulo JavaScript. Debe haber un único recurso para esta tarjeta.
 3. Abre la URL del recurso en el mismo servidor HA. Si devuelve 404, verifica montaje de archivos, carpeta `www/card.js`, integración cargada y reinicio. Si devuelve código JavaScript, el recurso está servido.
 4. Recarga el navegador (Ctrl+F5 en Windows o una ventana privada para descartar caché). En el móvil, vuelve a cargar la vista.
 5. Añadir tarjeta → **Por tarjeta** → busca Balance Neto HA Mejorado. Si no aparece, prueba YAML manual:

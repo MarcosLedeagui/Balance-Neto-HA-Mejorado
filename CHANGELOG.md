@@ -1,10 +1,12 @@
 # Cambios
 
-## Sin publicar
+## 0.2.0-beta.2 — 2026-12-28
 
 - Refactorización incremental SOLID/DRY/KISS: contabilidad compartida, normalización, persistencia, publicación de sensores y modelo de presentación de la tarjeta separados por responsabilidad.
 - Corregidos los subtotales sin referencia de contador, desbordamientos al restaurar números y aceptación de unidades de destino incorrectas.
 - 55 pruebas sin fallos esperados, comprobación estática selectiva y prueba del frontend en Chromium. Se conservan las 24 entidades, configuración y formato de almacenamiento; no hay migración ni dependencias de ejecución nuevas.
+- Actualizar el recurso JavaScript existente a `/balance_neto_mejorado/card.js?v=0.2.0-beta.2` y reiniciar Home Assistant. No eliminar la entrada ni recrear la tarjeta.
+- Pre-release para validación en instalaciones reales.
 
 ## 0.2.0-beta.1
 

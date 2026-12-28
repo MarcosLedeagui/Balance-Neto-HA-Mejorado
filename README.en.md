@@ -5,7 +5,7 @@
 [Español](README.md) · [Installation (Spanish)](docs/installation.md) · [Troubleshooting (Spanish)](docs/troubleshooting.md)
 
 ![Home Assistant 2025.8+](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-18BCF2?logo=home-assistant&logoColor=white)
-![Beta](https://img.shields.io/badge/version-0.2.0--beta.1-orange)
+![Beta](https://img.shields.io/badge/version-0.2.0--beta.2-orange)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 <div align="center">
@@ -28,10 +28,10 @@
 ## Quick start
 
 1. Back up Home Assistant. Requires HA 2025.8 or later and two distinct cumulative grid energy counters (Wh, kWh or MWh).
-2. In HACS → ⋮ → Custom repositories, add `https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado` as **Integration**. Download and restart HA. If HACS does not offer a download, copy the complete `custom_components/balance_neto_mejorado` folder, including `www`, to your HA configuration directory's `custom_components` folder and restart.
+2. In HACS → ⋮ → Custom repositories, add `https://github.com/MarcosLedeagui/Balance-Neto-HA-Mejorado` as **Integration**. Enable pre-releases for this repository in HACS if the beta is not listed. Download and restart HA. If HACS does not offer a download, copy the complete `custom_components/balance_neto_mejorado` folder, including `www`, to your HA configuration directory's `custom_components` folder and restart.
 3. Settings → Devices & services → Add integration → **Balance Neto HA Mejorado**. Select cumulative grid import and export counters. Power sensors (W, kW, MW) are optional. If your source grid power is negative when importing, enable grid sign inversion. Derive household consumption only when grid power and net AC inverter power cover all AC energy exchanges; otherwise use a direct consumption sensor.
 4. Settings → Dashboards → ⋮ → Resources (enable Advanced mode in your profile if needed). Add **JavaScript module**:
-   `/balance_neto_mejorado/card.js?v=0.2.0-beta.1`
+   `/balance_neto_mejorado/card.js?v=0.2.0-beta.2`
 5. Edit your dashboard → Add card → select **Balance Neto HA Mejorado** by card type, not the HACS update entity. Select the integration's **Balance quality** entity. Alternatively use manual YAML with your own actual entity ID:
 
 ```yaml
@@ -39,7 +39,7 @@ type: custom:balance-neto-mejorado-card
 entity: sensor.balance_neto_mejorado_balance_quality
 ```
 
-Entity IDs are examples, assigned by HA. Use Reconfigure on the existing integration entry to change sensors or sign. When updating from 0.1.0-beta.1, update the integration, restart and edit the existing resource URL; do not recreate the entry or card.
+Entity IDs are examples, assigned by HA. Use Reconfigure on the existing integration entry to change sensors or sign. When updating from an earlier beta, update the integration, restart and edit the existing resource URL; do not recreate the entry or card.
 
 ## What the balance means
 
