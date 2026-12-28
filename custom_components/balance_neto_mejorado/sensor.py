@@ -6,10 +6,10 @@ from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTime
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, ENTRY_ATTRIBUTE, KEY_ATTRIBUTE
 
 
-def energy(key, icon, total=False):
+def energy(key: str, icon: str, total: bool = False) -> SensorEntityDescription:
     return SensorEntityDescription(
         key=key, translation_key=key, icon=icon,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -19,7 +19,7 @@ def energy(key, icon, total=False):
     )
 
 
-def power(key, icon):
+def power(key: str, icon: str) -> SensorEntityDescription:
     return SensorEntityDescription(
         key=key, translation_key=key, icon=icon,
         native_unit_of_measurement=UnitOfPower.WATT,
@@ -29,7 +29,7 @@ def power(key, icon):
     )
 
 
-def timestamp(key):
+def timestamp(key: str) -> SensorEntityDescription:
     return SensorEntityDescription(
         key=key, translation_key=key, device_class=SensorDeviceClass.TIMESTAMP,
     )
@@ -92,8 +92,8 @@ class BalanceSensor(CoordinatorEntity, SensorEntity):
             manufacturer="Balance Neto HA Mejorado", model="Balance energético",
         )
         self._attr_extra_state_attributes = {
-            "balance_neto_mejorado_entry": entry.entry_id,
-            "balance_neto_mejorado_key": description.key,
+            ENTRY_ATTRIBUTE: entry.entry_id,
+            KEY_ATTRIBUTE: description.key,
         }
 
     @property

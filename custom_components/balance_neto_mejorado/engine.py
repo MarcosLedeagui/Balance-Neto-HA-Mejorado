@@ -10,25 +10,22 @@ from dataclasses import asdict, dataclass
 import math
 from typing import Any
 
-ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
-POWER_FACTORS = {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0}
+from .accounting import (
+    consistent_baseline, split_at_boundary, valid_counter_pair, valid_number, valid_timestamp,
+)
+from .const import DEFAULT_AGE_LIMIT_SECONDS, DEFAULT_PERIOD_MINUTES, MAX_AGE_LIMIT_SECONDS, MIN_AGE_LIMIT_SECONDS, SUPPORTED_PERIOD_SECONDS
 
-
-def normalize(value: Any, unit: str | None, factors: dict[str, float]) -> float | None:
-    """Reject unavailable, unknown, nonfinite and unrecognized units."""
-    if unit not in factors or isinstance(value, bool):
-        return None
-    try:
-        result = float(value) * factors[unit]
-    except (ValueError, TypeError, OverflowError):
-        return None
-    return result if math.isfinite(result) else None
+# Former internal import paths remain usable during the transition.
+from .measurements import (
+    ENERGY_FACTORS as ENERGY_FACTORS, POWER_FACTORS as POWER_FACTORS,
+    estimates as estimates, normalize as normalize, power_metrics as power_metrics,
+)
 
 
 @dataclass
 class BalanceEngine:
-    period_seconds: int = 3600
-    max_gap: int = 180
+    period_seconds: int = DEFAULT_PERIOD_MINUTES * 60
+    max_gap: int = DEFAULT_AGE_LIMIT_SECONDS
     period_start: int | None = None
     imported: float = 0.0
     exported: float = 0.0
@@ -43,7 +40,8 @@ class BalanceEngine:
     incomplete_periods: int = 0
 
     def __post_init__(self) -> None:
-        if self.period_seconds not in (900, 3600) or not 15 <= self.max_gap <= 900:
+        if (self.period_seconds not in SUPPORTED_PERIOD_SECONDS
+                or not MIN_AGE_LIMIT_SECONDS <= self.max_gap <= MAX_AGE_LIMIT_SECONDS):
             raise ValueError("Invalid period or maximum gap")
 
     @property
@@ -86,17 +84,16 @@ class BalanceEngine:
         the missing periods. Within a period a cumulative counter can recover
         an interruption without guessing energy.
         """
-        if not math.isfinite(now):
+        if not valid_timestamp(now):
             return False
         target = math.floor(now / self.period_seconds) * self.period_seconds
+        if not valid_timestamp(target) or not valid_timestamp(target + self.period_seconds):
+            return False
         if (self.period_start is not None and target < self.period_start) or (
             self.last_sample is not None and now < self.last_sample
         ):
             return False
-        valid = all(
-            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
-            for v in (imported, exported)
-        )
+        valid = valid_counter_pair(imported, exported)
         if self.period_start is None:
             self._open(target, bool(valid and now == target))
         assert self.period_start is not None
@@ -124,13 +121,12 @@ class BalanceEngine:
             elif (target == self.period_start + self.period_seconds
                   and not reset
                   and 0 < now - self.last_sample <= self.max_gap):
-                before = (target - self.last_sample) / (now - self.last_sample)
-                self.imported += di * before
-                self.exported += de * before
+                before, after = split_at_boundary(di, de, self.last_sample, now, target)
+                self.imported += before[0]
+                self.exported += before[1]
                 self._close()
                 self._open(target, True)
-                self.imported = di * (1 - before)
-                self.exported = de * (1 - before)
+                self.imported, self.exported = after
             else:
                 self._skip_to(target)
                 self.complete = now == target
@@ -146,15 +142,12 @@ class BalanceEngine:
         clean = cls(period_seconds, max_gap)
         if not isinstance(saved, dict):
             return clean
-        def number(key: str, nullable: bool = False, signed: bool = False) -> bool:
-            v = saved.get(key)
-            return (nullable and v is None) or (
-                type(v) in (float, int) and math.isfinite(v) and (signed or v >= 0)
-            )
+
         def integer(key: str, nullable: bool = False) -> bool:
             v = saved.get(key)
-            return (nullable and v is None) or (type(v) is int and v >= 0)
-        if not all(number(key) for key in ("net_imported", "net_exported")):
+            return (nullable and v is None) or (type(v) is int and valid_number(v))
+
+        if not all(valid_number(saved.get(key)) for key in ("net_imported", "net_exported")):
             return clean
         clean.net_imported = float(saved["net_imported"])
         clean.net_exported = float(saved["net_exported"])
@@ -163,28 +156,28 @@ class BalanceEngine:
         if saved.get("period_seconds") != period_seconds:
             return clean
         if not (
-            all(number(key) for key in ("imported", "exported"))
-            and all(number(key, True) for key in ("last_sample", "last_import", "last_export"))
-            and number("last_balance", True, True)
+            all(valid_number(saved.get(key)) for key in ("imported", "exported"))
+            and all(valid_number(saved.get(key), nullable=True)
+                    for key in ("last_sample", "last_import", "last_export"))
+            and valid_number(saved.get("last_balance"), nullable=True, signed=True)
             and all(integer(key, True) for key in ("period_start", "last_closed_start"))
-            and type(saved.get("complete")) is bool
+            and consistent_baseline(saved)
         ):
             return clean
         start = saved.get("period_start")
         stamp = saved.get("last_sample")
-        pair = (stamp, saved.get("last_import"), saved.get("last_export"))
-        if any(v is None for v in pair) and any(v is not None for v in pair):
-            return clean
-        if start is not None and start % period_seconds:
+        if start is not None and (
+            start % period_seconds or not valid_timestamp(start)
+            or not valid_timestamp(start + period_seconds)
+        ):
             return clean
         if stamp is not None and (start is None or not start <= stamp < start + period_seconds):
             return clean
-        if saved["complete"] and stamp is None:
-            return clean
-        if start is None and (saved["imported"] or saved["exported"] or saved["complete"]):
-            return clean
         previous = saved.get("last_closed_start")
-        if previous is not None and (previous % period_seconds or (start is not None and previous >= start)):
+        if previous is not None and (
+            previous % period_seconds or not valid_timestamp(previous)
+            or (start is not None and previous >= start)
+        ):
             return clean
         if saved.get("last_balance") is not None and previous is None:
             return clean
@@ -192,31 +185,3 @@ class BalanceEngine:
                     "last_import", "last_export", "last_closed_start", "last_balance"):
             setattr(clean, key, saved.get(key))
         return clean
-
-
-def power_metrics(*, house: float | None, solar: float | None, grid: float | None,
-                  inverter: float | None, derive_house: bool,
-                  invert_grid: bool = False) -> dict[str, float | None]:
-    """Grid sign convention: positive import, negative export."""
-    if grid is not None and invert_grid:
-        grid = -grid
-    # When a direct measurement is configured, the caller never requests fallback.
-    if derive_house and house is None and grid is not None and inverter is not None:
-        house = inverter + grid
-    return {
-        "house_power": house if house is not None and house >= 0 else None,
-        "solar_power": solar if solar is not None and solar >= 0 else None,
-        "grid_import_power": max(0.0, grid) if grid is not None else None,
-        "grid_export_power": max(0.0, -grid) if grid is not None else None,
-        "grid_power": grid,
-    }
-
-
-def estimates(balance: float, remaining: float, grid: float | None) -> dict[str, float | None]:
-    """Conditional budget and linear forecast, not load-control setpoints."""
-    if remaining <= 0:
-        return {"available_power": None, "forecast": None}
-    return {
-        "available_power": max(0.0, balance) * 3_600_000 / remaining,
-        "forecast": balance - grid * remaining / 3_600_000 if grid is not None else None,
-    }

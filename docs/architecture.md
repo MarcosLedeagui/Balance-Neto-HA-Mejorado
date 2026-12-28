@@ -2,18 +2,35 @@
 
 ```mermaid
 flowchart TD
-  A[Contadores de energía acumulada] --> B[Normalización a kWh y W]
-  P[Sensores de potencia] --> B
-  B --> C[BalanceEngine: periodos, incrementos, calidad]
-  B --> J[DailyEngine: día local, calidad]
-  J --> D
-  C --> D[BalanceCoordinator: reloj, eventos, persistencia]
-  D --> E[Entidades Home Assistant]
-  E --> F[Tarjeta JavaScript]
+  A[Contadores y sensores de HA] --> B[BalanceCoordinator: eventos, reloj y adaptador HA]
+  B --> M[measurements.py: unidades y potencia]
+  B --> C[BalanceEngine: períodos de 15/60 min]
+  B --> J[DailyEngine: día local]
+  V[accounting.py: validación, interpolación y calidad] --> C
+  V --> J
+  C --> S[snapshot.py: valores de las 24 entidades]
+  J --> S
+  M --> S
+  C <--> R[persistence.py: esquema y recuperación]
+  J <--> R
+  R <--> B
+  S --> B
+  B --> E[Entidades Home Assistant]
+  E --> F[Modelo de presentación y tarjeta JavaScript]
   E --> G[Automatizaciones del usuario]
 ```
 
-El código de referencia proviene de ha-balance-neto, bajo licencia MIT. El dominio propio y el motor independiente permiten validar avances sin reemplazar el original. `engine.py` no depende de Home Assistant y puede probarse por separado. El coordinador agrupa actualizaciones por entrada de configuración, normaliza valores y publica únicamente cambios del conjunto de datos redondeados. Cada entidad tiene identificador estable por entrada y clave, aunque se renombre en Home Assistant. Las suscripciones y temporizadores se cancelan al descargar la entrada. La tarjeta local no solicita datos externos, depende de los estados que HA entrega al navegador.
+El código de referencia proviene de ha-balance-neto, bajo licencia MIT. El dominio propio y los motores independientes permiten validar avances sin reemplazar el original. La integración divide responsabilidades sin añadir dependencias de ejecución:
+
+- **Contabilidad:** `engine.py` y `daily.py` mantienen reglas de cierre propias; `accounting.py` comparte únicamente validación de números, referencias de contadores, calidad e interpolación. No hay una clase base artificial para dos políticas distintas.
+- **Medidas:** `measurements.py` centraliza unidades, convenio de signo, cálculo de consumo y previsión.
+- **Publicación y persistencia:** `snapshot.py` prepara el resultado publicable y limita la precisión sin modificar los motores; `persistence.py` conserva el esquema de disco y decide qué datos son compatibles con la configuración.
+- **Adaptador HA:** `coordinator.py` obtiene estados, ejecuta los motores, gestiona reloj/suscripciones y sincroniza mediante Store. El núcleo no importa Home Assistant. `config_flow.py` conserva las validaciones del configurador; `sensor.py` describe las entidades y sus identificadores.
+- **Frontend:** `card.js` normaliza la unidad que entrega HA, construye un modelo de presentación puro y actualiza el DOM. El editor comparte la selección de entidades de calidad. Sigue siendo un único recurso, sin dependencias externas.
+
+La separación se inspira en SOLID (responsabilidades, composición y dependencias dirigidas hacia funciones independientes), DRY y KISS. No se introduce una jerarquía, contenedor de inyección de dependencias ni una arquitectura de plugins sin necesidad.
+
+Se conservan los 24 identificadores por entrada, los nombres de las claves, las unidades y el esquema de almacenamiento versión 1. Los registros válidos se recuperan sin migración; ante una referencia inválida, se descarta el subtotal incompatible en vez de presentar energía ficticia. Los totales históricos por periodo se conservan cuando son válidos. Las suscripciones y temporizadores se cancelan al descargar la entrada. La tarjeta depende únicamente de los estados que HA entrega al navegador.
 
 ## Entidades disponibles
 

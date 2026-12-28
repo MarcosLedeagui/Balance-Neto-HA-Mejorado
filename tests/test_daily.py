@@ -1,12 +1,10 @@
 """Calendar-day regression tests, no Home Assistant dependencies."""
 from datetime import datetime
-import sys
 import unittest
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "balance_neto_mejorado"))
-from daily import DailyEngine
+import domain_imports  # Registers the dependency-free test package.
+from balance_test_domain.daily import DailyEngine
 
 ZONE = "Europe/Madrid"
 

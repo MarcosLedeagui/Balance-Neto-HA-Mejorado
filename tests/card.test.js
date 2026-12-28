@@ -24,7 +24,7 @@ globalThis.HTMLElement = class {
 };
 const registry = new Map();
 globalThis.customElements = { get(name){return registry.get(name);}, define(name, cls){registry.set(name, cls);} };
-const {numberOf, collect, balanceStatus} = await import("../custom_components/balance_neto_mejorado/www/card.js");
+const {numberOf, collect, balanceStatus, buildCardViewModel} = await import("../custom_components/balance_neto_mejorado/www/card.js");
 
 const state = (state, unit) => ({state, attributes:{unit_of_measurement:unit}});
 
@@ -173,7 +173,7 @@ test("card discovers its anchor, isolates entries, preserves title and prompts o
   assert.equal(card.node("prompt").hidden,true);
 });
 
-test("rejects an unsupported target unit", {todo:"Known pre-refactor defect: unsupported target unit is passed through"},()=>{
+test("rejects an unsupported target unit",()=>{
   assert.equal(numberOf(state("123","W"),"V"),null);
 });
 
@@ -214,5 +214,36 @@ test("editor lists only balance quality anchors and emits config changes without
   } finally {
     globalThis.document=oldDocument;
     globalThis.CustomEvent=oldCustomEvent;
+  }
+});
+
+test("view model computes the card without DOM mutation or changing source states",()=>{
+  const states={
+    "sensor.anchor":cardEntity("a","quality","partial"),
+    "sensor.daily_quality":cardEntity("a","daily_quality","partial"),
+    "sensor.balance":cardEntity("a","daily_balance",-.004,"kWh"),
+    "sensor.grid":cardEntity("a","grid_power",-.75,"kW"),
+    "sensor.solar":cardEntity("a","solar_power",0,"W"),
+  };
+  const old=JSON.stringify(states);
+  const model=buildCardViewModel({language:"es",states},{entity:"sensor.anchor"});
+  assert.equal(model.hasData,true);
+  assert.equal(model.values.grid,"750 W");
+  assert.equal(model.values.direction,"Vertido");
+  assert.equal(model.values.balance,"0,00 kWh");
+  assert.equal(model.values.solar,"0 W");
+  assert.equal(model.values.house,"—");
+  assert.equal(model.colors.balance,"neutral");
+  assert.equal(model.colors.grid,"surplus");
+  assert.equal(model.qualityWarning,true);
+  assert.equal(JSON.stringify(states),old);
+});
+
+test("rejects inherited, malformed, missing and scientifically incompatible unit names",()=>{
+  for (const unit of ["__proto__","constructor","toString",undefined,null,["W"],"V"]) {
+    assert.equal(numberOf(state("123",unit),"W"),null);
+  }
+  for (const unit of ["__proto__","constructor","toString",undefined,null,["W"],"V"]) {
+    assert.equal(numberOf(state("123","W"),unit),null);
   }
 });

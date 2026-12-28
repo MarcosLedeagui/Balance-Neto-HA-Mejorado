@@ -1,11 +1,9 @@
 """Regression cases for energy accounting without Home Assistant."""
 import math
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "balance_neto_mejorado"))
-from engine import BalanceEngine, ENERGY_FACTORS, POWER_FACTORS, normalize, power_metrics, estimates
+import domain_imports  # Registers the dependency-free test package.
+from balance_test_domain.engine import BalanceEngine, ENERGY_FACTORS, POWER_FACTORS, normalize, power_metrics, estimates
 
 
 class EngineTests(unittest.TestCase):

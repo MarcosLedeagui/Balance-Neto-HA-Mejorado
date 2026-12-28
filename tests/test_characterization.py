@@ -1,14 +1,12 @@
 """Cross-component characterization of the existing energy-accounting contract."""
 from datetime import datetime
 import json
-from pathlib import Path
-import sys
 import unittest
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "balance_neto_mejorado"))
-from daily import DailyEngine
-from engine import BalanceEngine, ENERGY_FACTORS, POWER_FACTORS, normalize, power_metrics
+import domain_imports  # Registers the dependency-free test package.
+from balance_test_domain.daily import DailyEngine
+from balance_test_domain.engine import BalanceEngine, ENERGY_FACTORS, POWER_FACTORS, normalize, power_metrics
 
 ZONE = "Europe/Madrid"
 START = int(datetime(2026, 12, 27, tzinfo=ZoneInfo(ZONE)).timestamp())

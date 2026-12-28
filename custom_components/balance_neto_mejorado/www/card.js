@@ -26,33 +26,36 @@ const words = {
     update: "Update the integration to the version that includes the daily balance." }
 };
 const language = hass => (hass?.language || "es").startsWith("es") ? "es" : "en";
+const UNIT_FACTORS = {
+  W: {W: 1, kW: 1000, MW: 1e6},
+  kWh: {Wh: .001, kWh: 1, MWh: 1000},
+};
+
 export function numberOf(state, unit) {
   if (!state || typeof state.state !== "string" || !state.state.trim()) return null;
-  let value = Number(state.state);
-  if (!Number.isFinite(value)) return null;
-  const from = state.attributes?.unit_of_measurement;
-  if (unit === "W") {
-    const factor = {W:1,kW:1000,MW:1e6}[from];
-    if (!factor) return null;
-    value *= factor;
-  } else if (unit === "kWh") {
-    const factor = {Wh:.001,kWh:1,MWh:1000}[from];
-    if (!factor) return null;
-    value *= factor;
-  }
-  return Number.isFinite(value) ? value : null;
+  const value = Number(state.state);
+  if (!Number.isFinite(value) || typeof unit !== "string" || !Object.hasOwn(UNIT_FACTORS, unit)) return null;
+  const factors = UNIT_FACTORS[unit];
+  const sourceUnit = state.attributes?.unit_of_measurement;
+  if (typeof sourceUnit !== "string" || !Object.hasOwn(factors, sourceUnit)) return null;
+  const normalized = value * factors[sourceUnit];
+  return Number.isFinite(normalized) ? normalized : null;
 }
+
 export function collect(states, anchor) {
   const entry = states?.[anchor]?.attributes?.[ENTRY];
   if (!entry) return {};
-  const result = {};
-  for (const entity of Object.values(states)) {
-    if (entity.attributes?.[ENTRY] === entry && entity.attributes?.[KEY]) {
-      result[entity.attributes[KEY]] = entity;
-    }
-  }
-  return result;
+  return Object.fromEntries(
+    Object.values(states)
+      .filter(entity => entity?.attributes?.[ENTRY] === entry && entity.attributes[KEY])
+      .map(entity => [entity.attributes[KEY], entity])
+  );
 }
+
+function qualityAnchors(hass) {
+  return Object.values(hass?.states || {}).filter(state => state?.attributes?.[KEY] === "quality");
+}
+
 export function balanceStatus(value) {
   if (value == null || !Number.isFinite(value)) return "missing";
   // Use the same two-decimal precision as the number shown on the card.
@@ -63,8 +66,68 @@ function format(value, locale, precision=0, signed=false) {
   return new Intl.NumberFormat(locale, {minimumFractionDigits:precision, maximumFractionDigits:precision,
     signDisplay:signed ? "exceptZero" : "auto"}).format(value);
 }
-// Keep accepting legacy max_kwh/deadband_kwh YAML keys without using them.
-const validConfig = config => ({...config});
+function formatMeasurement(value, locale, unit, precision = 0, signed = false) {
+  return value == null ? empty : `${format(value, locale, precision, signed)} ${unit}`;
+}
+
+const LABELS = {
+  houseLabel: "house", instant: "instantaneous", solarLabel: "solar", gridLabel: "grid",
+  balanceLabel: "balance", importLabel: "imported", exportLabel: "exported", lastLabel: "last",
+};
+
+/** Compute all display data without touching the DOM. */
+export function buildCardViewModel(hass, config) {
+  const locale = language(hass);
+  const translations = words[locale];
+  const rows = collect(hass.states, config.entity);
+  const title = config.title || translations.title;
+  if (!Object.keys(rows).length) {
+    return {title, hasData: false, prompt: translations.configure};
+  }
+
+  const number = (key, unit) => numberOf(rows[key], unit);
+  const measurement = (value, unit, precision = 0, signed = false) =>
+    formatMeasurement(value, locale, unit, precision, signed);
+  const house = number("house_power", "W");
+  const solar = number("solar_power", "W");
+  const grid = number("grid_power", "W");
+  const balance = number("daily_balance", "kWh");
+  const last = number("yesterday_balance", "kWh");
+  const quality = rows.daily_quality?.state;
+  const status = balanceStatus(balance);
+  const labelValues = Object.fromEntries(
+    Object.entries(LABELS).map(([id, label]) => [id, translations[label]])
+  );
+
+  return {
+    title,
+    hasData: true,
+    values: {
+      ...labelValues,
+      house: measurement(house, "W"),
+      solar: measurement(solar, "W"),
+      grid: measurement(grid == null ? null : Math.abs(grid), "W"),
+      direction: grid == null ? translations.noSource
+        : grid > 0 ? translations.importing : grid < 0 ? translations.exporting : translations.balanced,
+      balance: measurement(balance, "kWh", 2, true),
+      status: status === "missing" ? "" : translations[status],
+      quality: !rows.daily_quality ? translations.update
+        : translations[quality === "complete" ? "complete" : quality === "partial" ? "partial" : "missing"],
+      imported: measurement(number("daily_imported", "kWh"), "kWh", 2),
+      exported: measurement(number("daily_exported", "kWh"), "kWh", 2),
+      last: measurement(last, "kWh", 2, true),
+      lastDetail: last == null ? translations.lastMissing : "",
+    },
+    colors: {
+      grid: grid == null || grid === 0 ? "missing" : grid < 0 ? "surplus" : "deficit",
+      balance: status,
+      status,
+      last: balanceStatus(last),
+    },
+    qualityWarning: quality !== "complete",
+  };
+}
+
 const styles = `
 :host{display:block;color:var(--primary-text-color);font-family:var(--primary-font-family,system-ui,sans-serif)}
 ha-card{display:block;overflow:hidden;padding:18px;box-sizing:border-box}
@@ -128,51 +191,39 @@ class BalanceNetoCard extends HTMLElement {
       </div>
     </ha-card>`;
   }
-  setConfig(config) { this._config = validConfig(config); this.render(); }
+  setConfig(config) {
+    // Preserve legacy YAML keys without using them.
+    this._config = {...config};
+    this.render();
+  }
   set hass(hass) { this._hass = hass; this.render(); }
   static getConfigElement() { return document.createElement(EDITOR); }
   static getStubConfig(hass) {
-    const entity = Object.values(hass?.states || {}).find(s=>s.attributes?.[KEY]==="quality")?.entity_id;
+    const entity = qualityAnchors(hass)[0]?.entity_id;
     return {entity:entity || ""};
   }
   getCardSize() { return 6; }
   node(id) { return this.shadowRoot.getElementById(id); }
   put(id,value) { this.node(id).textContent = value; }
-  sign(id, value) {
-    this.node(id).classList.toggle("positive",value > 0);
-    this.node(id).classList.toggle("negative",value < 0);
+  setColor(id, status) {
+    const classes = this.node(id).classList;
+    classes.toggle("positive", status === "surplus");
+    classes.toggle("negative", status === "deficit");
+    classes.toggle("neutral", status === "neutral");
   }
   render() {
     if (!this._config || !this._hass) return;
-    const loc=language(this._hass), w=words[loc], cfg=this._config;
-    const rows=collect(this._hass.states,cfg.entity);
-    this.put("title",cfg.title || w.title);
-    const exists=Object.keys(rows).length>0;
-    this.node("prompt").hidden=exists; this.node("body").hidden=!exists;
-    if (!exists) { this.put("prompt",w.configure); return; }
-    for (const [id,label] of Object.entries({houseLabel:"house",instant:"instantaneous",solarLabel:"solar",gridLabel:"grid",
-      balanceLabel:"balance",importLabel:"imported",exportLabel:"exported",lastLabel:"last"})) this.put(id,w[label]);
-    const val=(key,unit)=>numberOf(rows[key],unit), f=(v,unit,precision=0,signed=false)=>v==null?empty:`${format(v,loc,precision,signed)} ${unit}`;
-    const house=val("house_power","W"), solar=val("solar_power","W"), grid=val("grid_power","W");
-    this.put("house",f(house,"W")); this.put("solar",f(solar,"W"));
-    this.put("grid",f(grid==null?null:Math.abs(grid),"W")); this.sign("grid",grid==null?null:-grid);
-    this.put("direction",grid==null?w.noSource:grid>0?w.importing:grid<0?w.exporting:w.balanced);
-    const balance=val("daily_balance","kWh"), quality=rows.daily_quality?.state;
-    this.put("balance",f(balance,"kWh",2,true));
-    const status=balanceStatus(balance);
-    const color=(id, st)=>{
-      this.sign(id,st==="surplus"?1:st==="deficit"?-1:0);
-      this.node(id).classList.toggle("neutral",st==="neutral");
-    };
-    color("balance",status);
-    this.put("status",status==="missing"?"":w[status]); color("status",status);
-    this.put("quality",!rows.daily_quality?w.update:w[quality==="complete"?"complete":quality==="partial"?"partial":"missing"]);
-    this.node("quality").classList.toggle("warn",quality!=="complete");
-    this.put("imported",f(val("daily_imported","kWh"),"kWh",2));
-    this.put("exported",f(val("daily_exported","kWh"),"kWh",2));
-    const last=val("yesterday_balance","kWh");
-    this.put("last",f(last,"kWh",2,true)); color("last",balanceStatus(last));
-    this.put("lastDetail",last==null?w.lastMissing:"");
+    const model = buildCardViewModel(this._hass, this._config);
+    this.put("title", model.title);
+    this.node("prompt").hidden = model.hasData;
+    this.node("body").hidden = !model.hasData;
+    if (!model.hasData) {
+      this.put("prompt", model.prompt);
+      return;
+    }
+    for (const [id, value] of Object.entries(model.values)) this.put(id, value);
+    for (const [id, status] of Object.entries(model.colors)) this.setColor(id, status);
+    this.node("quality").classList.toggle("warn", model.qualityWarning);
   }
 }
 
@@ -187,31 +238,51 @@ class BalanceNetoEditor extends HTMLElement {
     <label><span id="titleLabel"></span><input id="title" type="text"></label>`;
     this.shadowRoot.addEventListener("change",e=>this.change(e));
   }
-  setConfig(config){this._config={...config};this.refresh();}
-  set hass(hass){this._hass=hass;this.refresh();}
-  refresh(){
-    if(!this._hass||!this._config)return;
-    const w=words[language(this._hass)],root=this.shadowRoot,cfg=this._config;
-    for(const [id,key] of Object.entries({entityLabel:"anchor",titleLabel:"heading"}))root.getElementById(id).textContent=w[key];
-    const select=root.getElementById("entity"), ids=Object.values(this._hass.states || {}).filter(s=>s.attributes?.[KEY]==="quality");
-    const options=[["",w.options],...ids.map(s=>[s.entity_id,s.attributes.friendly_name||s.entity_id])];
-    if(cfg.entity&&!options.some(o=>o[0]===cfg.entity))options.push([cfg.entity,cfg.entity]);
-    const signature=JSON.stringify(options);
-    if(signature!==this._signature){
-      select.replaceChildren(...options.map(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;return o;}));
-      this._signature=signature;
+  setConfig(config) { this._config = {...config}; this.refresh(); }
+  set hass(hass) { this._hass = hass; this.refresh(); }
+
+  refresh() {
+    if (!this._hass || !this._config) return;
+    const translations = words[language(this._hass)];
+    const root = this.shadowRoot;
+    const config = this._config;
+    root.getElementById("entityLabel").textContent = translations.anchor;
+    root.getElementById("titleLabel").textContent = translations.heading;
+
+    const select = root.getElementById("entity");
+    const options = [
+      ["", translations.options],
+      ...qualityAnchors(this._hass).map(state => [
+        state.entity_id, state.attributes.friendly_name || state.entity_id,
+      ]),
+    ];
+    // Keep an old or temporarily absent entity selectable.
+    if (config.entity && !options.some(([value]) => value === config.entity)) {
+      options.push([config.entity, config.entity]);
     }
-    select.value=cfg.entity||"";
-    for(const [id,value] of Object.entries({title:cfg.title||""})){
-      const field=root.getElementById(id);if(root.activeElement!==field)field.value=value;
+    const signature = JSON.stringify(options);
+    if (signature !== this._signature) {
+      select.replaceChildren(...options.map(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }));
+      this._signature = signature;
     }
+    select.value = config.entity || "";
+    const title = root.getElementById("title");
+    if (root.activeElement !== title) title.value = config.title || "";
   }
-  change(event){
-    const target=event.target,id=target.id;
-    if(!["entity","title"].includes(id))return;
-    const cfg={...this._config,[id]:target.value};
-    this._config=cfg;
-    this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:cfg},bubbles:true,composed:true}));
+
+  change(event) {
+    const target = event.target;
+    if (!["entity", "title"].includes(target.id)) return;
+    const config = {...this._config, [target.id]: target.value};
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      detail: {config}, bubbles: true, composed: true,
+    }));
   }
 }
 if(!customElements.get(EDITOR))customElements.define(EDITOR,BalanceNetoEditor);

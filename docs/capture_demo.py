@@ -4,6 +4,7 @@ From the repo root: pip install playwright; playwright install chromium
 Then: python docs/capture_demo.py
 Optional: set CHROMIUM_PATH to an installed Chromium executable.
 """
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -22,8 +23,34 @@ CASES = (
 )
 
 
-def main():
-    OUT.mkdir(exist_ok=True)
+def check_editor(page):
+    """Check the real custom editor and its configuration event in the browser."""
+    page.evaluate("""() => {
+      const editor = document.createElement("balance-neto-mejorado-editor");
+      editor.setConfig({entity:"sensor.demo_quality", title:"Casa", max_kwh:4});
+      const states = Object.fromEntries(["sensor.demo_quality","sensor.alt_quality"].map(entity_id =>
+        [entity_id, {entity_id, attributes:{
+          balance_neto_mejorado_key:"quality", balance_neto_mejorado_entry:entity_id
+        }}]));
+      editor.hass = {language:"es", states};
+      editor.addEventListener("config-changed", event => { editor.lastConfig = event.detail.config; });
+      document.body.append(editor);
+    }""")
+    editor = page.locator("balance-neto-mejorado-editor")
+    editor.locator("#entity").select_option("sensor.alt_quality")
+    assert editor.evaluate("(element) => element.lastConfig") == {
+        "entity": "sensor.alt_quality", "title": "Casa", "max_kwh": 4,
+    }
+    editor.locator("#title").fill("Casa Antares")
+    editor.locator("#title").press("Tab")
+    assert editor.evaluate("(element) => element.lastConfig") == {
+        "entity": "sensor.alt_quality", "title": "Casa Antares", "max_kwh": 4,
+    }
+
+
+def main(capture: bool = True):
+    if capture:
+        OUT.mkdir(exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=ROOT))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -44,15 +71,18 @@ def main():
                     assert card.locator("#last").inner_text() == "—"
                 if scenario == "missing":
                     assert "Sin lecturas" in card.locator("#quality").inner_text()
-                card.screenshot(path=str(OUT / filename), animations="disabled")
+                if capture:
+                    card.screenshot(path=str(OUT / filename), animations="disabled")
             # Exercise the interactive demo at mobile width as well.
             page.set_viewport_size({"width": 320, "height": 900})
             page.select_option("#scenario", "solar")
             page.select_option("#theme", "dark")
             assert page.locator("#card #balance").inner_text() == "+3,20 kWh"
             assert page.locator("#card").bounding_box()["width"] <= 320
+            check_editor(page)
             assert not errors, errors
             browser.close()
+            print("Browser smoke: 4 scenarios, mobile layout and config editor passed.")
     finally:
         server.shutdown()
         server.server_close()
@@ -60,4 +90,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-only", action="store_true", help="Run checks without rewriting screenshots.")
+    main(capture=not parser.parse_args().verify_only)

@@ -10,7 +10,9 @@ npm test
 python -m compileall -q custom_components
 ```
 
-El motor cubre contadores que parten de cero, balances positivos y negativos, intervalos de 15/60 minutos, interpolación y conservación de energía, reinicio de contadores, pérdidas de comunicación, reinicios de HA, unidades, restauración corrupta y estimaciones.
+La batería previa a la refactorización incluye 43 pruebas de caracterización. Tras corregir los cuatro defectos detectados (referencias de contadores incoherentes, números fuera de rango en ambos motores y unidades de destino incompatibles), se amplía a 55 pruebas: 44 Python y 11 JavaScript. No se mantienen fallos esperados. Las pruebas verifican también la conservación del esquema de almacenamiento, los cambios de contadores/periodo/zona, las 24 claves publicadas, su precisión y la construcción del modelo de presentación sin el DOM.
+
+GitHub Actions ejecuta estas pruebas, la compilación, una comprobación selectiva con Ruff de errores básicos de Python y dos pruebas de integración. Una cuarta tarea usa Playwright y Chromium para comprobar la demo real en cuatro escenarios, un ancho de 320 px y el evento de actualización del editor. Playwright y Ruff son dependencias de desarrollo/CI, no de la integración instalada.
 
 La prueba de integración se ejecutó con Home Assistant Core 2025.8.3 (Python 3.13) y 2026.10.0 (Python 3.14), usando Core real (con el subsistema de red aislado y sin iniciar integraciones adicionales ajenas a esta prueba):
 
@@ -25,7 +27,7 @@ Para Core 2026.10.0 usa Python 3.14 e instala `homeassistant==2026.10.0` sin ese
 
 El límite de pycares es para evitar una incompatibilidad sobrevenida de dependencias de Core 2025.8.3. La prueba ampliada de la beta actual configura sensores ficticios, crea la integración mediante el config flow, comprueba las 24 entidades registradas, normalización, actualización, indisponibilidad, persistencia al recargar, reconfiguración y descarga. No conecta con ninguna instalación externa.
 
-La demostración de la beta anterior también se comprobó en Chromium sin interfaz: renderizado de la tarjeta, ancho móvil de 320 px, pérdida del sensor de balance y selección de entidad en el editor. No sustituye una prueba del frontend real de HA.
+La demostración se comprueba en Chromium sin interfaz; los componentes visuales de contenedor e iconos son sustitutos mínimos de los de HA. No sustituye una prueba del frontend real de HA.
 
 El motor diario añade pruebas de cierre de medianoche, días de 23/25 h, persistencia, reinicio de contadores, lecturas perdidas, salto de días y recuperación de lecturas. El smoke test ampliado comprueba las cinco nuevas entidades.
 
@@ -63,6 +65,8 @@ python -m pip install playwright
 python -m playwright install chromium
 python docs/capture_demo.py
 ```
+
+Para ejecutar solo las comprobaciones sin reescribir los PNG: `python docs/capture_demo.py --verify-only`. 
 
 En Linux, si faltan dependencias del navegador, usa `python -m playwright install --with-deps chromium`. El script usa un servidor HTTP de loopback, espera el renderizado y verifica saldo, dirección, mensajes de calidad, ancho móvil e interacción del selector. No requiere una instancia de HA ni acceso a sensores reales.
 
